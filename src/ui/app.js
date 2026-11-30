@@ -175,7 +175,7 @@
     $('stale').hidden = !s;
     $('btn-csv').disabled = s;
     $('btn-print').disabled = s;
-    if (s) $('report').innerHTML = '<p><strong>Wyniki są nieaktualne — przelicz przed drukowaniem.</strong></p>';
+    if (s) renderReport();
   }
   function markStale() { if (state.result && !state.stale) setStale(true); }
 
@@ -330,6 +330,10 @@
   }
 
   function renderReport() {
+    if (state.stale) {
+      $('report').innerHTML = '<p><strong>Wyniki są nieaktualne — przelicz przed drukowaniem.</strong></p>';
+      return;
+    }
     var inp = state.input, res = state.result;
     var head = '<tr><th>Oznaczenie</th><th>ID [mm]</th><th>v [m/s]</th><th>Re</th><th>Reżim</th><th>ε/D</th><th>Darcy f</th>' +
       '<th>Δp prosty [kPa/100 m]</th><th>Δp prosty [kPa]</th><th>Δp miejsc. [kPa]</th><th>Δp całk. [kPa]</th><th>Status</th></tr>';
