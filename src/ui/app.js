@@ -362,8 +362,10 @@
     var meta = [['Engineering Toolbox — Line Sizing'], ['Generated', state.generatedAt.toISOString()],
       ['App version', ET.version.app], ['Module version', ET.version.modules.lineSizing.version]];
     // Numeric strings become numbers so the CSV decimal separator is applied to them too.
+    // Free-text rows (medium name, roughness source) are kept verbatim.
+    var textRows = { 'Medium': true, 'Źródło chropowatości': true };
     inputRows(state.input).forEach(function (r) {
-      meta.push(r.map(function (c) { return /^-?\d+(\.\d+)?(e[+-]?\d+)?$/.test(c) ? Number(c) : c; }));
+      meta.push(textRows[r[0]] ? r : r.map(function (c) { return /^-?\d+(\.\d+)?(e[+-]?\d+)?$/.test(c) ? Number(c) : c; }));
     });
     meta.push(['Disclaimer', 'Wyniki mają charakter pomocniczy. Przed wykorzystaniem w projekcie zweryfikuj dane wejściowe, właściwości medium, kryteria projektowe, standardy i wyniki zgodnie z procedurami organizacji.']);
     var rows = sortedRows().map(function (r) {
