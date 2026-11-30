@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+  <title>Engineering Toolbox — Line Sizing</title>
+  <link rel="stylesheet" href="src/ui/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>Engineering Toolbox</h1>
+      <span class="ver" id="app-version"></span>
+    </div>
+    <nav aria-label="Moduły">
+      <a href="#line-sizing" class="active" aria-current="page">Line Sizing</a>
+    </nav>
+  </header>
+
+  <div class="disclaimer" role="note">
+    <strong>Uwaga:</strong> Wyniki mają charakter pomocniczy. Przed wykorzystaniem w projekcie zweryfikuj dane wejściowe,
+    właściwości medium, kryteria projektowe, standardy i wyniki zgodnie z procedurami organizacji.
+  </div>
+
+  <main id="line-sizing" class="screen-only">
+    <div class="module-head">
+      <h2>Line Sizing — ciecz, przepływ jednofazowy <span class="ver" id="module-version"></span></h2>
+      <div class="actions">
+        <button type="button" id="btn-example" class="secondary" title="Wypełnia formularz syntetycznymi danymi demonstracyjnymi">Wczytaj przykład (dane syntetyczne)</button>
+        <button type="button" id="btn-clear" class="secondary">Wyczyść formularz</button>
+      </div>
+    </div>
+
+    <form id="form" novalidate autocomplete="off">
+      <div class="grid">
+        <!-- 1. Input data -->
+        <section class="panel" aria-labelledby="h-input">
+          <h3 id="h-input">1. Dane wejściowe</h3>
+
+          <div class="field">
+            <label for="mediumName">Medium / nazwa płynu</label>
+            <input id="mediumName" type="text" maxlength="120" placeholder="np. woda chłodząca">
+            <small class="hint">Tylko informacyjnie — właściwości nie są ustalane na podstawie nazwy.</small>
+            <p class="err" id="err-mediumName"></p>
+          </div>
+
+          <div class="field">
+            <label for="mediumType">Typ medium</label>
+            <select id="mediumType">
+              <option value="liquid">Liquid</option>
+              <option value="gas">Gas (nieobsługiwane)</option>
+              <option value="two-phase">Two-phase (nieobsługiwane)</option>
+              <option value="other">Zawiesina / ciecz nienewtonowska (nieobsługiwane)</option>
+            </select>
+            <p class="err" id="err-mediumType"></p>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="flowType">Typ przepływu</label>
+              <select id="flowType">
+                <option value="volumetric">Volumetric</option>
+                <option value="mass">Mass</option>
+              </select>
+              <p class="err" id="err-flowType"></p>
+            </div>
+            <div class="field">
+              <label for="flowValue">Przepływ</label>
+              <div class="with-unit">
+                <input id="flowValue" type="text" inputmode="decimal">
+                <select id="flowUnit" aria-label="Jednostka przepływu"></select>
+              </div>
+              <p class="err" id="err-flowValue"></p>
+              <p class="err" id="err-flowUnit"></p>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="density">Gęstość ρ</label>
+            <div class="with-unit"><input id="density" type="text" inputmode="decimal"><span class="unit">kg/m³</span></div>
+            <p class="err" id="err-density"></p>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="viscosityMode">Lepkość — sposób podania</label>
+              <select id="viscosityMode">
+                <option value="dynamic">Dynamiczna μ [mPa·s]</option>
+                <option value="kinematic">Kinematyczna ν [cSt]</option>
+              </select>
+              <p class="err" id="err-viscosityMode"></p>
+            </div>
+            <div class="field">
+              <label for="viscosityValue" id="viscosityLabel">Lepkość dynamiczna μ</label>
+              <div class="with-unit"><input id="viscosityValue" type="text" inputmode="decimal"><span class="unit" id="viscosityUnit">mPa·s</span></div>
+              <p class="err" id="err-viscosityValue"></p>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="length">Długość prostego odcinka L</label>
+            <div class="with-unit"><input id="length" type="text" inputmode="decimal"><span class="unit">m</span></div>
+            <p class="err" id="err-length"></p>
+          </div>
+
+          <div class="field">
+            <label for="roughnessPreset">Chropowatość bezwzględna ε</label>
+            <select id="roughnessPreset" aria-label="Wartość z listy materiałów">
+              <option value="">— wpisz wartość ręcznie —</option>
+            </select>
+            <div class="with-unit"><input id="roughnessMm" type="text" inputmode="decimal" aria-label="Chropowatość ε [mm]"><span class="unit">mm</span></div>
+            <small class="hint" id="roughnessSource">Źródło: wartość wprowadzona przez użytkownika.</small>
+            <p class="err" id="err-roughnessMm"></p>
+          </div>
+
+          <div class="field">
+            <label for="frictionMethod">Współczynnik tarcia (przepływ turbulentny)</label>
+            <select id="frictionMethod">
+              <option value="colebrook">Colebrook-White (iteracyjnie)</option>
+              <option value="haaland">Haaland (jawne przybliżenie)</option>
+            </select>
+            <p class="err" id="err-frictionMethod"></p>
+          </div>
+
+          <div class="field">
+            <label for="sumK">Dodatkowe straty miejscowe ΣK <span class="opt">(opcjonalne)</span></label>
+            <div class="with-unit"><input id="sumK" type="text" inputmode="decimal" placeholder="0"><span class="unit">–</span></div>
+            <small class="hint">Puste = 0 (straty miejscowe nieuwzględnione). Użytkownik odpowiada za kompletność ΣK.</small>
+            <p class="err" id="err-sumK"></p>
+          </div>
+
+          <details class="info-fields">
+            <summary>Dane informacyjne (nieużywane w obliczeniach)</summary>
+            <div class="field-row">
+              <div class="field">
+                <label for="inletPressure">Ciśnienie na wlocie</label>
+                <div class="with-unit"><input id="inletPressure" type="text" inputmode="decimal"><span class="unit">kPa(a)</span></div>
+                <p class="err" id="err-inletPressure"></p>
+              </div>
+              <div class="field">
+                <label for="temperature">Temperatura</label>
+                <div class="with-unit"><input id="temperature" type="text" inputmode="decimal"><span class="unit">°C</span></div>
+                <p class="err" id="err-temperature"></p>
+              </div>
+            </div>
+            <small class="hint">Właściwości płynu (ρ, μ/ν) muszą odpowiadać tej temperaturze — narzędzie ich nie przelicza.</small>
+          </details>
+        </section>
+
+        <div class="col">
+          <!-- 2. Design criteria -->
+          <section class="panel" aria-labelledby="h-crit">
+            <h3 id="h-crit">2. Kryteria projektowe <span class="opt">(opcjonalne)</span></h3>
+            <div class="field-row">
+              <div class="field">
+                <label for="maxVelocity">Maks. prędkość v<sub>max</sub></label>
+                <div class="with-unit"><input id="maxVelocity" type="text" inputmode="decimal"><span class="unit">m/s</span></div>
+                <p class="err" id="err-maxVelocity"></p>
+              </div>
+              <div class="field">
+                <label for="maxDpPer100m">Maks. jednostkowy spadek ciśnienia</label>
+                <div class="with-unit"><input id="maxDpPer100m" type="text" inputmode="decimal"><span class="unit">kPa/100 m</span></div>
+                <p class="err" id="err-maxDpPer100m"></p>
+              </div>
+            </div>
+            <small class="hint">Kryterium jednostkowego spadku dotyczy wyłącznie straty na odcinku prostym:
+              Δp<sub>major</sub> / L × 100 (bez strat miejscowych ΣK). Bez kryteriów wyniki są prezentowane neutralnie, bez statusów.</small>
+          </section>
+
+          <!-- Diameters -->
+          <section class="panel" aria-labelledby="h-diam">
+            <h3 id="h-diam">3. Średnice wewnętrzne do porównania</h3>
+            <div class="radio-row" role="radiogroup" aria-label="Sposób podania średnic">
+              <label><input type="radio" name="diameterMode" value="list" checked> Custom ID — lista</label>
+              <label><input type="radio" name="diameterMode" value="range"> Zakres (min / max / krok)</label>
+            </div>
+            <div id="diam-list">
+              <table class="diam-table">
+                <thead><tr><th>Oznaczenie (opcjonalne)</th><th>Średnica wewnętrzna ID [mm]</th><th></th></tr></thead>
+                <tbody id="diam-rows"></tbody>
+              </table>
+              <button type="button" id="btn-add-diam" class="secondary">+ Dodaj średnicę</button>
+            </div>
+            <div id="diam-range" hidden>
+              <div class="field-row three">
+                <div class="field"><label for="rangeMin">ID min</label><div class="with-unit"><input id="rangeMin" type="text" inputmode="decimal"><span class="unit">mm</span></div><p class="err" id="err-rangeMin"></p></div>
+                <div class="field"><label for="rangeMax">ID max</label><div class="with-unit"><input id="rangeMax" type="text" inputmode="decimal"><span class="unit">mm</span></div><p class="err" id="err-rangeMax"></p></div>
+                <div class="field"><label for="rangeStep">Krok</label><div class="with-unit"><input id="rangeStep" type="text" inputmode="decimal"><span class="unit">mm</span></div><p class="err" id="err-rangeStep"></p></div>
+              </div>
+            </div>
+            <p class="err" id="err-diameters"></p>
+            <small class="hint">Używana jest średnica <strong>wewnętrzna</strong>, nie DN ani średnica zewnętrzna.
+              Wersja MVP nie zawiera tabel DN/NPS/schedule.</small>
+          </section>
+
+          <div class="calc-bar">
+            <button type="submit" id="btn-calc">Oblicz</button>
+            <span id="calc-status" role="status" aria-live="polite"></span>
+          </div>
+          <div id="unsupported" class="unsupported" hidden role="alert"></div>
+        </div>
+      </div>
+    </form>
+
+    <!-- 4. Results -->
+    <section class="panel" id="results-panel" aria-labelledby="h-res" hidden>
+      <div class="panel-head">
+        <h3 id="h-res">4. Porównanie średnic</h3>
+        <div class="actions">
+          <label class="inline">CSV:
+            <select id="csvFormat"></select>
+          </label>
+          <button type="button" id="btn-csv">Export CSV</button>
+          <button type="button" id="btn-print">Print / Save as PDF</button>
+        </div>
+      </div>
+      <div id="stale" class="stale" hidden>Dane wejściowe zmieniły się od ostatniego obliczenia — kliknij „Oblicz”.</div>
+      <div id="helper" class="helper"></div>
+      <div class="table-wrap">
+        <table class="results" id="results-table">
+          <thead>
+            <tr>
+              <th>Oznaczenie</th>
+              <th><button type="button" class="sort" data-key="idMm">ID [mm]</button></th>
+              <th>A [m²]</th>
+              <th><button type="button" class="sort" data-key="v">v [m/s]</button></th>
+              <th>Re [–]</th>
+              <th>Reżim</th>
+              <th>ε/D [–]</th>
+              <th>Darcy f [–]</th>
+              <th><button type="button" class="sort" data-key="dpPer100mKPa">Δp prosty [kPa/100 m]</button></th>
+              <th>Δp prosty [kPa]</th>
+              <th>Δp miejscowe [kPa]</th>
+              <th><button type="button" class="sort" data-key="dpTotalKPa">Δp całk. [kPa]</button></th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="results-body"></tbody>
+        </table>
+      </div>
+      <small class="hint">Kliknij wiersz, aby zobaczyć szczegóły obliczeń. Pogrubione czerwone wartości przekraczają kryterium.</small>
+      <div id="notes" class="notes"></div>
+    </section>
+
+    <!-- 5. Details -->
+    <section class="panel" id="details-panel" aria-labelledby="h-det" hidden>
+      <h3 id="h-det">5. Szczegóły obliczeń — <span id="det-title"></span></h3>
+      <div id="details"></div>
+    </section>
+
+    <!-- 6. Method & assumptions -->
+    <section class="panel" aria-labelledby="h-method">
+      <h3 id="h-method">6. Metoda, założenia i ograniczenia</h3>
+      <div id="method"></div>
+    </section>
+
+    <footer class="foot">
+      Działa w pełni lokalnie: brak żądań sieciowych, brak zapisu danych (formularz nie jest zapamiętywany w przeglądarce).
+    </footer>
+  </main>
+
+  <!-- Printable report (filled by JS, visible only when printing) -->
+  <article id="report" class="print-only" aria-hidden="true"></article>
+
+  <script src="src/core/version.js"></script>
+  <script src="src/core/units.js"></script>
+  <script src="src/core/validation.js"></script>
+  <script src="src/core/fluid.js"></script>
+  <script src="src/core/pipes.js"></script>
+  <script src="src/core/hydraulics.js"></script>
+  <script src="src/core/lineSizing.js"></script>
+  <script src="src/core/report.js"></script>
+  <script src="src/ui/method.js"></script>
+  <script src="src/ui/app.js"></script>
+</body>
+</html>
