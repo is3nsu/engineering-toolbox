@@ -367,6 +367,7 @@
     inputRows(state.input).forEach(function (r) {
       meta.push(textRows[r[0]] ? r : r.map(function (c) { return /^-?\d+(\.\d+)?(e[+-]?\d+)?$/.test(c) ? Number(c) : c; }));
     });
+    state.result.notes.forEach(function (n) { meta.push(['Note', n]); });
     meta.push(['Disclaimer', 'Wyniki mają charakter pomocniczy. Przed wykorzystaniem w projekcie zweryfikuj dane wejściowe, właściwości medium, kryteria projektowe, standardy i wyniki zgodnie z procedurami organizacji.']);
     var rows = sortedRows().map(function (r) {
       var o = {}; Object.keys(r).forEach(function (k) { o[k] = r[k]; });
