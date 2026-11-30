@@ -89,7 +89,7 @@ test('parseNumber accepts dot and comma decimals', function () {
   assert(V.parseNumber('').empty);
 });
 test('parseNumber rejects non-numeric / ambiguous / infinite', function () {
-  ['abc', '1,000.5', '1,2,3', 'NaN', 'Infinity', '1e999', '--1', '1.2.3'].forEach(function (s) {
+  ['12 0', '1 000', 'abc', '1,000.5', '1,2,3', 'NaN', 'Infinity', '1e999', '--1', '1.2.3'].forEach(function (s) {
     assert(V.parseNumber(s).invalid, s + ' should be invalid');
   });
   assert(V.parseNumber(NaN).invalid);

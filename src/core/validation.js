@@ -10,7 +10,7 @@
 
   /**
    * Parse a user-entered number. Accepts a dot or a single comma as decimal
-   * separator ("1.5" or "1,5"). Thousands separators are rejected.
+   * separator ("1.5" or "1,5"). Thousands separators and inner spaces are rejected.
    * Returns { empty: true } | { value: Number } | { invalid: true }.
    */
   function parseNumber(raw) {
@@ -18,8 +18,9 @@
       return isFinite(raw) ? { value: raw } : { invalid: true };
     }
     if (raw === undefined || raw === null) return { empty: true };
-    var s = String(raw).trim().replace(/\s+/g, '');
+    var s = String(raw).trim();
     if (s === '') return { empty: true };
+    if (/\s/.test(s)) return { invalid: true };
     if (s.indexOf(',') !== -1) {
       if (s.indexOf('.') !== -1 || s.split(',').length > 2) return { invalid: true };
       s = s.replace(',', '.');
