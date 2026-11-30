@@ -1,0 +1,11 @@
+{
+  "name": "engineering-toolbox",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Offline engineering calculation toolbox — Line Sizing (liquid, SI) MVP",
+  "scripts": {
+    "test": "node tests/run-tests.js",
+    "reference": "python3 tests/reference/generate_reference.py > tests/reference/reference_cases.json"
+  },
+  "license": "UNLICENSED"
+}
