@@ -122,6 +122,14 @@ test('non-liquid medium is rejected without calculation', function () {
     assert(out.validation.errors.mediumType === 'Ten przypadek nie jest obsługiwany w tej wersji');
   });
 });
+test('roughness >= ID/2 is a field error, not an exception', function () {
+  var raw = rawInput({ roughnessMm: '50' });
+  raw.diameters = [{ label: 'small', idMm: '10' }, { label: 'big', idMm: '200' }];
+  var out = LS.run(raw);
+  assert(!out.validation.ok && out.validation.errors.roughnessMm, 'roughness error expected');
+  assert(out.validation.errors.roughnessMm.indexOf('small') !== -1);
+  assert(out.result === null);
+});
 test('no diameters -> error', function () {
   assert(LS.validate(rawInput({ diameters: [{ label: '', idMm: '' }] })).errors.diameters);
 });

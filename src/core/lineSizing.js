@@ -87,6 +87,14 @@
       }
     }
 
+    if (roughnessMm !== null && !errors.roughnessMm) {
+      var tooRough = diameters.filter(function (d) { return roughnessMm >= d.idMm / 2; });
+      if (tooRough.length) {
+        errors.roughnessMm = 'Chropowatość musi być mniejsza niż połowa średnicy wewnętrznej (konflikt: ' +
+          tooRough.map(function (d) { return d.label; }).join(', ') + ').';
+      }
+    }
+
     var ok = Object.keys(errors).length === 0;
     var input = null;
     if (ok) {
@@ -205,7 +213,16 @@
   /** Validate and evaluate. Returns { validation, result|null }. */
   function run(raw) {
     var validation = validate(raw);
-    return { validation: validation, result: validation.ok ? evaluate(validation.input) : null };
+    if (!validation.ok) return { validation: validation, result: null };
+    try {
+      return { validation: validation, result: evaluate(validation.input) };
+    } catch (e) {
+      if (!(e instanceof RangeError)) throw e;
+      validation.ok = false;
+      validation.input = null;
+      validation.errors.roughnessMm = 'Obliczenie nie jest możliwe dla podanych danych (' + e.message + '). Sprawdź chropowatość i średnice.';
+      return { validation: validation, result: null };
+    }
   }
 
   ET.lineSizing = {
