@@ -175,6 +175,7 @@
     $('stale').hidden = !s;
     $('btn-csv').disabled = s;
     $('btn-print').disabled = s;
+    if (s) $('report').innerHTML = '<p><strong>Wyniki są nieaktualne — przelicz przed drukowaniem.</strong></p>';
   }
   function markStale() { if (state.result && !state.stale) setStale(true); }
 
