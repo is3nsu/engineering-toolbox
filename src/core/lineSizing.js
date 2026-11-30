@@ -61,6 +61,7 @@
 
     // Diameters (internal diameter, mm)
     var diameters = [];
+    var range = null;
     if (raw.diameterMode === 'range') {
       var dMin = c(errors, 'rangeMin', raw.rangeMin, 'positive', true);
       var dMax = c(errors, 'rangeMax', raw.rangeMax, 'positive', true);
@@ -70,6 +71,7 @@
         var ids = P.diameterRange(dMin, dMax, dStep, 50);
         if (!ids) errors.rangeStep = 'Zakres daje więcej niż 50 średnic — zwiększ krok.';
         else diameters = ids.map(function (d) { return { label: 'ID ' + d + ' mm', idMm: d }; });
+        range = { minMm: dMin, maxMm: dMax, stepMm: dStep };
       }
     } else {
       var list = raw.diameters || [];
@@ -121,6 +123,7 @@
         temperature: temperature,
         diameterMode: raw.diameterMode === 'range' ? 'range' : 'list',
         diameters: diameters,
+        range: range,
         // SI values used in calculations
         si: {
           Q: Q,

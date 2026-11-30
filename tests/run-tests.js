@@ -130,6 +130,13 @@ test('roughness >= ID/2 is a field error, not an exception', function () {
   assert(out.validation.errors.roughnessMm.indexOf('small') !== -1);
   assert(out.result === null);
 });
+test('range parameters are kept in validated input', function () {
+  var out = LS.run(rawInput({ diameterMode: 'range', rangeMin: '50', rangeMax: '99', rangeStep: '25' }));
+  assert(out.validation.ok);
+  var r = out.validation.input.range;
+  assert(r.minMm === 50 && r.maxMm === 99 && r.stepMm === 25);
+  assert(out.result.rows.length === 2);
+});
 test('no diameters -> error', function () {
   assert(LS.validate(rawInput({ diameters: [{ label: '', idMm: '' }] })).errors.diameters);
 });

@@ -326,6 +326,11 @@
       ['Temperatura (informacyjnie)', inp.temperature === null ? '—' : fmt(inp.temperature, 8), '°C'],
       ['Średnice', inp.diameterMode === 'range' ? 'zakres' : 'lista Custom ID', '']
     ];
+    if (inp.range) {
+      rows.push(['Zakres ID — min', fmt(inp.range.minMm, 8), 'mm'],
+        ['Zakres ID — max', fmt(inp.range.maxMm, 8), 'mm'],
+        ['Zakres ID — krok', fmt(inp.range.stepMm, 8), 'mm']);
+    }
     return rows;
   }
 
