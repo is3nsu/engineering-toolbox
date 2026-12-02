@@ -316,6 +316,164 @@ test('gas mass flow uses normal density to derive operating density', function (
   close(out.validation.input.si.rho, 1.2 * 500 / 101.325 * 273.15 / 293.15, 1e-12);
 });
 
+test('isothermal gas vs independent reference', function () {
+  var c = ref('isothermal_gas_D100_K2');
+  var out = LS.run(rawInput({
+    mediumName: 'Air',
+    mediumType: 'gas',
+    flowType: 'volumetric',
+    flowValue: '360',
+    flowUnit: 'Nm3/h',
+    density: '1.2',
+    viscosityMode: 'dynamic',
+    viscosityValue: '0.02',
+    inletPressure: '500',
+    temperature: '20',
+    length: '100',
+    roughnessMm: '0.045',
+    sumK: '2',
+    diameters: [{ idMm: '100' }]
+  }));
+  assert(out.validation.ok, JSON.stringify(out.validation.errors));
+  var r = out.result.rows[0];
+  close(r.A, c.A, 1e-12, 'A');
+  close(r.v, c.vInlet, 1e-12, 'v inlet');
+  close(r.Re, c.Re, 1e-9, 'Re');
+  close(r.relRough, c.relRough, 1e-12, 'relative roughness');
+  close(r.f, c.f, 1e-9, 'f');
+  close(r.dpMajorKPa * 1000, c.dpMajor, 1e-9, 'dpMajor');
+  close(r.dpMinorKPa * 1000, c.dpMinor, 1e-9, 'dpMinor');
+  close(r.dpKineticKPa * 1000, c.dpKinetic, 1e-7, 'dpKinetic');
+  close(r.dpTotalKPa * 1000, c.dpTotal, 1e-9, 'dpTotal');
+  close(r.dpPer100mKPa * 1000, c.dpPer100m, 1e-9, 'dpPer100m');
+  close(r.pInletKPa * 1000, c.pInlet, 1e-9, 'p inlet');
+  close(r.pOutletKPa * 1000, c.pOutlet, 1e-9, 'p outlet');
+  close(r.rhoOutlet, c.rhoOutlet, 1e-9, 'rho outlet');
+  close(r.vOutlet, c.vOutlet, 1e-9, 'v outlet');
+});
+
+test('gas normal-density and temperature sensitivity', function () {
+  var normal20 = runGasRow({ density: '1.2', inletPressure: '500', temperature: '20' });
+  var dense = runGasRow({ density: '12', inletPressure: '500', temperature: '20' });
+  var hot = runGasRow({ density: '1.2', inletPressure: '500', temperature: '80' });
+  assert(dense.Re > normal20.Re);
+  assert(dense.v > normal20.v);
+  assert(hot.rhoOutlet < normal20.rhoOutlet);
+  assert(hot.vOutlet > normal20.vOutlet);
+});
+
+test('gas inlet-pressure sensitivity', function () {
+  var low = runGasRow({ inletPressure: '200', temperature: '20' });
+  var high = runGasRow({ inletPressure: '1000', temperature: '20' });
+  assert(high.rhoOutlet > low.rhoOutlet);
+  assert(high.v < low.v);
+  assert(high.dpTotalKPa < low.dpTotalKPa);
+});
+
+test('gas Nm3/h and kg/h give the same result', function () {
+  var a = runGasRow({ flowType: 'volumetric', flowValue: '360', flowUnit: 'Nm3/h' });
+  var b = runGasRow({ flowType: 'mass', flowValue: '432', flowUnit: 'kg/h' });
+  ['A', 'v', 'Re', 'f', 'dpMajorKPa', 'dpMinorKPa', 'dpKineticKPa', 'dpTotalKPa', 'dpPer100mKPa', 'pOutletKPa', 'rhoOutlet', 'vOutlet'].forEach(function (k) {
+    close(a[k], b[k], 1e-9, k);
+  });
+});
+
+test('gas dynamic and kinematic viscosity give the same result', function () {
+  var dynamic = runGasRow({ viscosityMode: 'dynamic', viscosityValue: '0.02' });
+  var rho = dynamic ? 1.2 * 500 / 101.325 * 273.15 / 293.15 : null;
+  var nuCSt = 0.02 / rho * 1000;
+  var kinematic = runGasRow({ viscosityMode: 'kinematic', viscosityValue: String(nuCSt) });
+  ['v', 'Re', 'f', 'dpMajorKPa', 'dpMinorKPa', 'dpKineticKPa', 'dpTotalKPa', 'dpPer100mKPa', 'pOutletKPa', 'rhoOutlet', 'vOutlet'].forEach(function (k) {
+    close(dynamic[k], kinematic[k], 1e-9, k);
+  });
+});
+
+test('gas temperature below absolute zero is rejected', function () {
+  ['-273.15', '-274', '-300', 'abc'].forEach(function (temperature) {
+    var out = LS.run(rawInput({
+      mediumType: 'gas', flowValue: '360', flowUnit: 'Nm3/h',
+      density: '1.2', inletPressure: '500', temperature: temperature,
+      diameters: [{ idMm: '100' }]
+    }));
+    assert(!out.validation.ok && out.result === null);
+    assert(out.validation.errors.temperature);
+  });
+});
+
+test('gas unit combinations are validated', function () {
+  assert(!LS.validate(rawInput({
+    mediumType: 'gas', flowType: 'volumetric', flowUnit: 'Nm3/h',
+    inletPressure: '500', temperature: '20'
+  })).errors.flowUnit);
+  assert(LS.validate(rawInput({
+    mediumType: 'gas', flowType: 'volumetric', flowUnit: 'm3/h',
+    inletPressure: '500', temperature: '20'
+  })).errors.flowUnit);
+  ['kg/s', 'kg/h', 't/h'].forEach(function (unit) {
+    assert(!LS.validate(rawInput({
+      mediumType: 'gas', flowType: 'mass', flowUnit: unit,
+      inletPressure: '500', temperature: '20'
+    })).errors.flowUnit, unit);
+  });
+});
+
+test('gas pressure criterion is based on major loss, independent of minor-loss status', function () {
+  var zeroK = runGasRow({ sumK: '0', maxDpPer100m: '100' });
+  var largeK = runGasRow({ sumK: '100', maxDpPer100m: '100' });
+  assert(largeK.dpMinorKPa > zeroK.dpMinorKPa);
+  assert(zeroK.dpOk === largeK.dpOk);
+  assert(zeroK.status === 'Pass' && largeK.status === 'Pass');
+});
+
+test('gas balance is internally consistent', function () {
+  var r = runGasRow({ sumK: '2' });
+  var rhoInlet = 1.2 * 500 / 101.325 * 273.15 / 293.15;
+  var rs = (500 * 1000) / (rhoInlet * 293.15);
+  close(r.dpTotalKPa, r.dpMajorKPa + r.dpMinorKPa + r.dpKineticKPa, 1e-9);
+  close(r.dpTotalKPa, r.pInletKPa - r.pOutletKPa, 1e-7);
+  close(r.rhoOutlet, r.pOutletKPa * 1000 / (rs * 293.15), 1e-9);
+  close(r.vOutlet, r.v * r.pInletKPa / r.pOutletKPa, 1e-9);
+});
+
+test('gas calculation failure is handled as a calculation error', function () {
+  var out = LS.run(rawInput({
+    mediumName: 'Air',
+    mediumType: 'gas',
+    flowType: 'volumetric',
+    flowValue: '10000000',
+    flowUnit: 'Nm3/h',
+    density: '1.2',
+    viscosityMode: 'dynamic',
+    viscosityValue: '0.02',
+    inletPressure: '500',
+    temperature: '20',
+    length: '100',
+    roughnessMm: '0.045',
+    sumK: '2',
+    diameters: [{ idMm: '10' }]
+  }));
+  assert(!out.validation.ok && out.result === null);
+  assert(out.validation.errors.calculation);
+  assert(!out.validation.errors.roughnessMm);
+  assert(!out.validation.errors.diameters);
+});
+
+function runGasRow(over) {
+  var base = {
+    mediumName: 'Air', mediumType: 'gas',
+    flowType: 'volumetric', flowValue: '360', flowUnit: 'Nm3/h',
+    density: '1.2', viscosityMode: 'dynamic', viscosityValue: '0.02',
+    length: '100', roughnessMm: '0.045', frictionMethod: 'colebrook',
+    sumK: '2', maxVelocity: '', maxDpPer100m: '',
+    inletPressure: '500', temperature: '20',
+    diameterMode: 'list', diameters: [{ label: 'A', idMm: '100' }]
+  };
+  Object.keys(over || {}).forEach(function (k) { base[k] = over[k]; });
+  var out = LS.run(base);
+  assert(out.validation.ok, JSON.stringify(out.validation.errors));
+  return out.result.rows[0];
+}
+
 test('gas calculation failure is not reported as an absolute-roughness input error', function () {
   var out = LS.run(rawInput({
     mediumType: 'gas',

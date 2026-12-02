@@ -28,3 +28,12 @@ Tolerancja odczytu: ±1 na ostatniej wyświetlanej cyfrze.
 | M19 | Sortowanie i szczegóły | kliknij nagłówki ID / v / Δp; kliknij wiersz | sortowanie rosnąco/malejąco; panel szczegółów pokazuje obliczenia krok po kroku |
 | M20 | Praca offline | odłącz sieć, otwórz `index.html` z dysku | aplikacja działa w pełni; w DevTools → Network brak żądań poza plikami lokalnymi |
 | M21 | Gaz izotermiczny z Nm³/h | Typ medium `Gas`, Q = 360 Nm³/h, ρn = 1.2 kg/Nm³, μ = 0.02 mPa·s, p_wlot = 500 kPa(a), T = 20 °C, L = 100 m, ID = 100 mm | wynik zawiera dodatnie ciśnienie wylotowe niższe niż wlotowe, prędkość wylotową większą niż wlotową, gęstość normalną i operacyjną oraz składnik kinetyczny spadku |
+| M22 | Gaz — gęstość normalna i temperatura | jak M21; następnie ρn = 12 kg/Nm³; następnie T = 80 °C | większa ρn zwiększa Re i prędkość przy tym samym Nm³/h; wyższa temperatura zmniejsza gęstość operacyjną i zwiększa prędkość wylotową |
+| M23 | Gaz — ciśnienie wlotowe | jak M21; następnie p_wlot = 200 i 1000 kPa(a) | większe ciśnienie zwiększa gęstość operacyjną i zmniejsza prędkość wlotową oraz Δp całkowity |
+| M24 | Gaz — równoważne przepływy | jak M21, potem Typ przepływu `Mass`, Q = 432 kg/h | wyniki identyczne jak dla 360 Nm³/h |
+| M25 | Gaz — lepkość dynamiczna i kinematyczna | jak M21; potem ν odpowiednia dla gęstości operacyjnej i lepkości 0.02 mPa·s | Re, f i wszystkie składniki spadku są identyczne |
+| M26 | Gaz — temperatura fizycznie niedozwolona | Typ medium `Gas`, T = -273.15 °C lub mniej | błąd pola temperatury, brak tabeli wyników |
+| M27 | Gaz — jednostki przepływu | dla gazu wybierz `Nm³/h` przy przepływie objętościowym; wybierz `kg/h` lub `t/h` przy przepływie masowym; sprawdź `m³/h` | Nm³/h i jednostki masowe są poprawnie przyjmowane, m³/h jest odrzucane dla gazu |
+| M28 | Gaz — kryterium bez straty miejscowe | jak M21, ΣK = 0 i 100, Δp_max = 100 kPa/100 m | oba przypadki są oceniane na podstawie Δp prostego/100 m; ΣK wpływa na Δp miejscowy i całkowity, ale nie jest dodawane do kryterium |
+| M29 | Gaz — bilans wyników | jak M21 | Δp całk. = Δp prosty + Δp miejscowy + Δp kinetyczny ≈ p_wlot - p_wylot; ρ i v wylotowe spełniają równania ciągłości |
+| M30 | Gaz — brak zbieżności | Q = 10 000 000 Nm³/h, p = 500 kPa(a), ID = 10 mm | komunikat pola calculation; brak błędnego błędu chropowatości lub średnicy |
