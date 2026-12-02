@@ -64,6 +64,7 @@ function checkAgainstRef(row, c, tolF) {
 console.log('Units');
 test('volumetric flow conversions', function () {
   close(U.volumetricToSI(3600, 'm3/h'), 1);
+  close(U.volumetricToSI(3600, 'Nm3/h'), 1);
   close(U.volumetricToSI(1, 'L/s'), 1e-3);
   close(U.volumetricToSI(60, 'L/min'), 1e-3);
   close(U.volumetricToSI(2.5, 'm3/s'), 2.5);
@@ -116,7 +117,7 @@ test('flow unit must match flow type', function () {
   assert(LS.validate(rawInput({ flowType: 'mass', flowUnit: 'm3/h' })).errors.flowUnit);
 });
 test('non-liquid medium is rejected without calculation', function () {
-  ['gas', 'two-phase', 'other'].forEach(function (t) {
+  ['two-phase', 'other'].forEach(function (t) {
     var out = LS.run(rawInput({ mediumType: t }));
     assert(out.validation.unsupported && out.result === null);
     assert(out.validation.errors.mediumType === 'Ten przypadek nie jest obsługiwany w tej wersji');
@@ -249,6 +250,85 @@ test('dynamic and kinematic viscosity give the same result', function () {
   close(F.dynamicViscosity('kinematic', nuCSt, 998.2), 1.002e-3, 1e-12);
   var b = runRow({ viscosityMode: 'kinematic', viscosityValue: String(nuCSt) });
   close(b.Re, a.Re, 1e-12); close(b.f, a.f, 1e-12); close(b.dpTotalKPa, a.dpTotalKPa, 1e-12);
+});
+
+test('isothermal gas pressure solution is positive and internally consistent', function () {
+  var out = LS.run(rawInput({
+    mediumType: 'gas',
+    flowType: 'volumetric',
+    flowValue: '360',
+    flowUnit: 'Nm3/h',
+    density: '1.2',
+    viscosityMode: 'dynamic',
+    viscosityValue: '0.02',
+    inletPressure: '500',
+    temperature: '20',
+    length: '100',
+    roughnessMm: '0.045',
+    sumK: '2',
+    diameters: [{ idMm: '100' }]
+  }));
+  assert(out.validation.ok, JSON.stringify(out.validation.errors));
+  var r = out.result.rows[0];
+  assert(r.pOutletKPa > 0 && r.pOutletKPa < r.pInletKPa);
+  assert(r.dpTotalKPa > 0);
+  close(r.dpTotalKPa, r.dpMajorKPa + r.dpMinorKPa + r.dpKineticKPa, 1e-9);
+  assert(r.rhoOutlet > 0 && r.vOutlet > r.v);
+  assert(out.validation.input.normalDensity === 1.2);
+});
+
+test('gas inlet pressure and temperature are required', function () {
+  var out = LS.run(rawInput({ mediumType: 'gas', inletPressure: '', temperature: '' }));
+  assert(out.validation.errors.inletPressure);
+  assert(out.validation.errors.temperature);
+});
+
+test('Nm3/h is converted to mass flow from normal density', function () {
+  var out = LS.run(rawInput({
+    mediumType: 'gas',
+    flowType: 'volumetric',
+    flowValue: '360',
+    flowUnit: 'Nm3/h',
+    density: '1.2',
+    inletPressure: '500',
+    temperature: '20',
+    diameters: [{ idMm: '100' }]
+  }));
+  assert(out.validation.ok);
+  close(out.validation.input.si.massFlow, 360 / 3600 * 1.2, 1e-12);
+  close(out.validation.input.si.rho, 1.2 * 500 / 101.325 * 273.15 / 293.15, 1e-12);
+});
+
+test('gas mass flow uses normal density to derive operating density', function () {
+  var out = LS.run(rawInput({
+    mediumType: 'gas',
+    flowType: 'mass',
+    flowValue: '4320',
+    flowUnit: 'kg/h',
+    density: '1.2',
+    inletPressure: '500',
+    temperature: '20',
+    diameters: [{ idMm: '100' }]
+  }));
+  assert(out.validation.ok);
+  assert(out.validation.input.normalDensity === 1.2);
+  close(out.validation.input.si.massFlow, 1.2, 1e-12);
+  close(out.validation.input.si.rho, 1.2 * 500 / 101.325 * 273.15 / 293.15, 1e-12);
+});
+
+test('gas calculation failure is not reported as an absolute-roughness input error', function () {
+  var out = LS.run(rawInput({
+    mediumType: 'gas',
+    flowValue: '1000000',
+    flowUnit: 'Nm3/h',
+    density: '1.2',
+    inletPressure: '500',
+    temperature: '20',
+    diameters: [{ idMm: '100' }]
+  }));
+  assert(!out.validation.ok && out.result === null);
+  assert(out.validation.errors.calculation);
+  assert(!out.validation.errors.roughnessMm);
 });
 
 console.log('Criteria and status');

@@ -1,5 +1,5 @@
 /*
- * Single-phase incompressible (liquid) pipe hydraulics, SI units throughout.
+ * Liquid and preliminary isothermal ideal-gas pipe hydraulics, SI units throughout.
  *
  *   A  = π D² / 4                         [m²]
  *   v  = Q / A                            [m/s]
@@ -179,6 +179,85 @@
     };
   }
 
+  /**
+   * Preliminary isothermal ideal-gas segment at inlet conditions.
+   * Uses mass flux G [kg/m²/s] and solves P1²-P2² from:
+   * P1²-P2² = G² Rs T [f L/D + ΣK + 2 ln(P1/P2)].
+   * Z = 1 and temperature are assumed constant.
+   */
+  function calculateGasSegment(input) {
+    var D = input.D;
+    var A = area(D);
+    var mdot = input.massFlow;
+    var G = mdot / A;
+    var vInlet = G / input.rhoInlet;
+    var Re = reynolds(input.rhoInlet, vInlet, D, input.mu);
+    var relRough = input.eps / D;
+    var fr = darcyFriction(Re, relRough, input.method);
+    var p1 = input.pInlet;
+    var T = input.temperatureK;
+    var Rs = input.rs;
+
+    var lower = 0;
+    var upper = p1;
+    var p2 = p1;
+    var constant = G * G * Rs * T;
+    var frictionTerm = fr.f * input.L / D;
+    var minorTerm = input.sumK;
+    var residual = 0;
+
+    for (var i = 0; i < 120; i++) {
+      p2 = (lower + upper) / 2;
+      residual = p1 * p1 - p2 * p2 -
+        constant * (frictionTerm + minorTerm + 2 * Math.log(p1 / p2));
+      if (residual > 0) lower = p2;
+      else upper = p2;
+      if (Math.abs(residual) / (p1 * p1) < 1e-10) break;
+    }
+    p2 = (lower + upper) / 2;
+    residual = p1 * p1 - p2 * p2 -
+      constant * (frictionTerm + minorTerm + 2 * Math.log(p1 / p2));
+    if (!(p2 > 0 && p2 < p1) || !isFinite(residual)) {
+      throw new RangeError('gas pressure solution did not converge');
+    }
+
+    var pressureDrop = p1 - p2;
+    var paPerSquarePa = 1 / (p1 + p2);
+    var dpMajor = constant * frictionTerm * paPerSquarePa;
+    var dpMinor = constant * minorTerm * paPerSquarePa;
+    var dpKinetic = constant * 2 * Math.log(p1 / p2) * paPerSquarePa;
+    var dpTotal = dpMajor + dpMinor + dpKinetic;
+
+    if (Math.abs(dpTotal - pressureDrop) / pressureDrop > 1e-6) {
+      throw new RangeError('gas pressure solution is inconsistent');
+    }
+
+    return {
+      D: D,
+      A: A,
+      v: vInlet,
+      vInlet: vInlet,
+      Re: Re,
+      regime: fr.regime,
+      relRough: relRough,
+      f: fr.f,
+      fBasis: fr.basis,
+      fLaminar: fr.fLaminar,
+      fTurbulent: fr.fTurbulent,
+      dynamicPressure: input.rhoInlet * vInlet * vInlet / 2,
+      dpMajor: dpMajor,
+      dpMinor: dpMinor,
+      dpKinetic: dpKinetic,
+      dpTotal: dpTotal,
+      dpPer100m: dpMajor / input.L * 100,
+      pInlet: p1,
+      pOutlet: p2,
+      rhoOutlet: p2 / (Rs * T),
+      vOutlet: G / (p2 / (Rs * T)),
+      warnings: fr.warnings
+    };
+  }
+
   ET.hydraulics = {
     RE_LAMINAR_MAX: RE_LAMINAR_MAX,
     RE_TURBULENT_MIN: RE_TURBULENT_MIN,
@@ -195,7 +274,8 @@
     dynamicPressure: dynamicPressure,
     pressureDropMajor: pressureDropMajor,
     pressureDropMinor: pressureDropMinor,
-    calculateSegment: calculateSegment
+    calculateSegment: calculateSegment,
+    calculateGasSegment: calculateGasSegment
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = ET.hydraulics;

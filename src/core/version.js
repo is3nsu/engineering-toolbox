@@ -4,9 +4,9 @@
   var ET = global.ET || (global.ET = {});
 
   ET.version = {
-    app: '0.1.0',
+    app: '0.2.0',
     modules: {
-      lineSizing: { name: 'Line Sizing — liquid, single-phase', version: '0.1.0' }
+      lineSizing: { name: 'Line Sizing — liquid / isothermal gas', version: '0.2.0' }
     }
   };
 

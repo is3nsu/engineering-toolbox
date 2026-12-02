@@ -11,7 +11,8 @@
     'm3/h':  { label: 'm³/h',  toSI: 1 / 3600 },
     'm3/s':  { label: 'm³/s',  toSI: 1 },
     'L/s':   { label: 'L/s',   toSI: 1e-3 },
-    'L/min': { label: 'L/min', toSI: 1e-3 / 60 }
+    'L/min': { label: 'L/min', toSI: 1e-3 / 60 },
+    'Nm3/h': { label: 'Nm³/h', toSI: 1 / 3600, normal: true }
   };
 
   // Mass flow -> kg/s
@@ -45,7 +46,9 @@
     paToKPa: function (v) { return v * 1e-3; },
 
     isVolumetricUnit: function (u) { return Object.prototype.hasOwnProperty.call(VOLUMETRIC_FLOW, u); },
-    isMassUnit: function (u) { return Object.prototype.hasOwnProperty.call(MASS_FLOW, u); }
+    isMassUnit: function (u) { return Object.prototype.hasOwnProperty.call(MASS_FLOW, u); },
+    isNormalVolumetricUnit: function (u) { return u === 'Nm3/h'; },
+    normalVolumetricToSI: function (value) { return value / 3600; }
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = ET.units;

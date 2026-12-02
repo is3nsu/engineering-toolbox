@@ -1,5 +1,5 @@
 /*
- * Line Sizing module — liquid, single-phase, SI.
+ * Line Sizing module — liquid or isothermal ideal gas, SI.
  * Validates raw user input, converts to SI and evaluates every diameter.
  * No DOM access; used by the UI and by the unit tests.
  */
@@ -27,7 +27,8 @@
     var errors = {};
     var c = V.checkNumber;
 
-    if (raw.mediumType !== 'liquid') {
+    var mediumType = raw.mediumType;
+    if (mediumType !== 'liquid' && mediumType !== 'gas') {
       return { ok: false, unsupported: true, errors: { mediumType: UNSUPPORTED_MESSAGE }, input: null };
     }
 
@@ -39,6 +40,12 @@
     var flowUnitOk = (flowType === 'volumetric' && U.isVolumetricUnit(raw.flowUnit)) ||
                      (flowType === 'mass' && U.isMassUnit(raw.flowUnit));
     if (!flowUnitOk) errors.flowUnit = 'Wybierz jednostkę zgodną z typem przepływu.';
+    if (mediumType === 'liquid' && flowType === 'volumetric' && U.isNormalVolumetricUnit(raw.flowUnit)) {
+      errors.flowUnit = 'Jednostka Nm³/h jest dostępna tylko dla gazu.';
+    }
+    if (mediumType === 'gas' && flowType === 'volumetric' && raw.flowUnit !== 'Nm3/h') {
+      errors.flowUnit = 'Dla gazu wybierz Nm³/h.';
+    }
 
     var flowValue = c(errors, 'flowValue', raw.flowValue, 'positive', true);
     var density = c(errors, 'density', raw.density, 'positive', true);
@@ -56,8 +63,11 @@
     var sumK = c(errors, 'sumK', raw.sumK, 'nonNegative', false);
     var maxVelocity = c(errors, 'maxVelocity', raw.maxVelocity, 'positive', false);
     var maxDpPer100m = c(errors, 'maxDpPer100m', raw.maxDpPer100m, 'positive', false);
-    var inletPressure = c(errors, 'inletPressure', raw.inletPressure, 'positive', false);
-    var temperature = c(errors, 'temperature', raw.temperature, 'any', false);
+    var inletPressure = c(errors, 'inletPressure', raw.inletPressure, 'positive', mediumType === 'gas');
+    var temperature = c(errors, 'temperature', raw.temperature, 'any', mediumType === 'gas');
+    if (mediumType === 'gas' && temperature !== null && temperature <= -273.15) {
+      errors.temperature = 'Temperatura musi być większa niż -273,15 °C.';
+    }
 
     // Diameters (internal diameter, mm)
     var diameters = [];
@@ -100,11 +110,26 @@
     var ok = Object.keys(errors).length === 0;
     var input = null;
     if (ok) {
-      var mu = F.dynamicViscosity(viscosityMode, viscosityValue, density);
       var Q = F.volumetricFlow(flowType, flowValue, raw.flowUnit, density);
+      var temperatureK = temperature === null ? null : temperature + 273.15;
+      var pInletPa = inletPressure === null ? null : inletPressure * 1000;
+      var normalDensity = mediumType === 'gas' ? density : null;
+      var massFlow;
+      var rhoOperating = mediumType === 'gas'
+        ? normalDensity * (pInletPa / 101325) * (273.15 / temperatureK)
+        : density;
+      if (mediumType === 'gas' && flowType === 'volumetric' && U.isNormalVolumetricUnit(raw.flowUnit)) {
+        massFlow = U.normalVolumetricToSI(flowValue) * normalDensity;
+      } else if (flowType === 'volumetric') {
+        massFlow = Q * density;
+      } else {
+        massFlow = U.massToSI(flowValue, raw.flowUnit);
+      }
+      var rs = mediumType === 'gas' ? pInletPa / (rhoOperating * temperatureK) : null;
+      var mu = F.dynamicViscosity(viscosityMode, viscosityValue, rhoOperating);
       input = {
         mediumName: mediumName,
-        mediumType: 'liquid',
+        mediumType: mediumType,
         flowType: flowType,
         flowValue: flowValue,
         flowUnit: raw.flowUnit,
@@ -124,16 +149,21 @@
         diameterMode: raw.diameterMode === 'range' ? 'range' : 'list',
         diameters: diameters,
         range: range,
+        normalDensity: normalDensity,
         // SI values used in calculations
         si: {
           Q: Q,
-          massFlow: Q * density,
-          rho: density,
+          massFlow: mediumType === 'gas' ? massFlow : Q * density,
+          rho: rhoOperating,
           mu: mu,
-          nu: mu / density,
+          nu: mu / rhoOperating,
           L: length,
           eps: U.mmToM(roughnessMm),
-          sumK: sumK === null ? 0 : sumK
+          sumK: sumK === null ? 0 : sumK,
+          pInlet: pInletPa,
+          temperatureK: temperatureK,
+          rs: rs,
+          normalDensity: normalDensity
         }
       };
     }
@@ -146,10 +176,19 @@
     var criteriaActive = crit.maxVelocity !== null || crit.maxDpPer100m !== null;
 
     var rows = input.diameters.map(function (d, i) {
-      var r = H.calculateSegment({
-        Q: input.si.Q, rho: input.si.rho, mu: input.si.mu, L: input.si.L,
-        eps: input.si.eps, sumK: input.si.sumK, D: U.mmToM(d.idMm), method: input.frictionMethod
-      });
+      var r;
+      if (input.mediumType === 'gas') {
+        r = H.calculateGasSegment({
+          massFlow: input.si.massFlow, rhoInlet: input.si.rho, mu: input.si.mu, L: input.si.L,
+          eps: input.si.eps, sumK: input.si.sumK, D: U.mmToM(d.idMm), method: input.frictionMethod,
+          pInlet: input.si.pInlet, temperatureK: input.si.temperatureK, rs: input.si.rs
+        });
+      } else {
+        r = H.calculateSegment({
+          Q: input.si.Q, rho: input.si.rho, mu: input.si.mu, L: input.si.L,
+          eps: input.si.eps, sumK: input.si.sumK, D: U.mmToM(d.idMm), method: input.frictionMethod
+        });
+      }
       var row = {
         index: i,
         label: d.label,
@@ -168,6 +207,11 @@
         dpMajorKPa: U.paToKPa(r.dpMajor),
         dpMinorKPa: U.paToKPa(r.dpMinor),
         dpTotalKPa: U.paToKPa(r.dpTotal),
+        dpKineticKPa: r.dpKinetic === undefined ? null : U.paToKPa(r.dpKinetic),
+        pInletKPa: r.pInlet === undefined ? null : U.paToKPa(r.pInlet),
+        pOutletKPa: r.pOutlet === undefined ? null : U.paToKPa(r.pOutlet),
+        rhoOutlet: r.rhoOutlet === undefined ? null : r.rhoOutlet,
+        vOutlet: r.vOutlet === undefined ? null : r.vOutlet,
         warnings: r.warnings.slice(),
         velocityOk: null,
         dpOk: null,
@@ -223,7 +267,7 @@
       if (!(e instanceof RangeError)) throw e;
       validation.ok = false;
       validation.input = null;
-      validation.errors.roughnessMm = 'Obliczenie nie jest możliwe dla podanych danych (' + e.message + '). Sprawdź chropowatość i średnice.';
+      validation.errors.calculation = 'Nie można wykonać obliczenia dla podanych warunków (' + e.message + ').';
       return { validation: validation, result: null };
     }
   }

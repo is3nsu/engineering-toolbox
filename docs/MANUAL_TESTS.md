@@ -1,4 +1,4 @@
-# Ręczne przypadki testowe — Line Sizing v0.1.0
+# Ręczne przypadki testowe — Line Sizing v0.2.0
 
 Wartości oczekiwane pochodzą z niezależnej implementacji `tests/reference/generate_reference.py`
 (Colebrook-White — bisekcja, laminar — Hagen-Poiseuille). Dane są syntetyczne.
@@ -19,7 +19,7 @@ Tolerancja odczytu: ±1 na ostatniej wyświetlanej cyfrze.
 | M10 | Kryterium Δp ignoruje ΣK | jak M5 (80 i 100 mm), ΣK = 50, Δp_max = 20 kPa/100 m | 80 mm Fail, 100 mm Pass |
 | M11 | Brak kryteriów | jak M5, kryteria puste | kolumna Status „—”, komunikat o neutralnym porównaniu, brak wyniku pomocniczego |
 | M12 | Niepoprawne dane | Przepływ = `abc`, gęstość = `0`, lepkość = `-1`, L puste, ε = `-0.1`, ΣK = `-1`, ID = `0` | komunikaty przy każdym z pól, brak tabeli wyników |
-| M13 | Medium spoza zakresu | Typ medium `Gas` | komunikat „Ten przypadek nie jest obsługiwany w tej wersji”, przycisk Oblicz nieaktywny, brak wyników |
+| M13 | Medium spoza zakresu | Typ medium `Two-phase` lub `Zawiesina` | komunikat „Ten przypadek nie jest obsługiwany w tej wersji”, przycisk Oblicz nieaktywny, brak wyników |
 | M14 | Przecinek dziesiętny | gęstość `998,2` | akceptowane jak 998.2; `1,000.5` — błąd |
 | M15 | Zakres średnic | tryb Zakres: 50 / 100 / 25 mm | sprawdzane 50, 75, 100 mm; 1 / 1000 / 1 → błąd „więcej niż 50 średnic” |
 | M16 | Nieaktualne wyniki | po obliczeniu zmień dowolne pole | baner „Dane wejściowe zmieniły się…”, Export CSV i Print nieaktywne do ponownego obliczenia |
@@ -27,3 +27,4 @@ Tolerancja odczytu: ±1 na ostatniej wyświetlanej cyfrze.
 | M18 | Print / Save as PDF | po M9 kliknij Print / Save as PDF | podgląd zawiera: datę, wersje, zastrzeżenie, dane wejściowe z jednostkami, wyniki, uwagi, szczegóły wybranej średnicy, wzory, założenia, ograniczenia |
 | M19 | Sortowanie i szczegóły | kliknij nagłówki ID / v / Δp; kliknij wiersz | sortowanie rosnąco/malejąco; panel szczegółów pokazuje obliczenia krok po kroku |
 | M20 | Praca offline | odłącz sieć, otwórz `index.html` z dysku | aplikacja działa w pełni; w DevTools → Network brak żądań poza plikami lokalnymi |
+| M21 | Gaz izotermiczny z Nm³/h | Typ medium `Gas`, Q = 360 Nm³/h, ρn = 1.2 kg/Nm³, μ = 0.02 mPa·s, p_wlot = 500 kPa(a), T = 20 °C, L = 100 m, ID = 100 mm | wynik zawiera dodatnie ciśnienie wylotowe niższe niż wlotowe, prędkość wylotową większą niż wlotową, gęstość normalną i operacyjną oraz składnik kinetyczny spadku |

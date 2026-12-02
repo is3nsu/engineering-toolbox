@@ -55,6 +55,9 @@
     ['dpMajorKPa', 'dp straight pipe [kPa]'],
     ['dpMinorKPa', 'dp minor losses [kPa]'],
     ['dpTotalKPa', 'dp total [kPa]'],
+    ['pOutletKPa', 'Outlet pressure [kPa(a)]'],
+    ['rhoOutlet', 'Outlet density [kg/m3]'],
+    ['vOutlet', 'Outlet velocity [m/s]'],
     ['status', 'Status'],
     ['warnings', 'Warnings']
   ];
