@@ -1,4 +1,4 @@
-# Metoda obliczeń — Line Sizing (ciecz, jednofazowy) v0.1.0
+# Metoda obliczeń — Line Sizing (ciecz i gaz doskonały) v0.2.0
 
 Wszystkie obliczenia w spójnych jednostkach SI. Używana jest średnica **wewnętrzna** D.
 
@@ -12,6 +12,8 @@ Wszystkie obliczenia w spójnych jednostkach SI. Używana jest średnica **wewn�
 | Lepkość kinematyczna | cSt (= mm²/s) | `ν [m²/s] = ν_in × 10⁻⁶`, `μ = ρ ν` |
 | Średnica, chropowatość | mm | × 10⁻³ → m |
 | Ciśnienia (wyniki) | Pa | prezentowane w kPa (× 10⁻³) |
+| Gęstość normalna gazu | kg/Nm³, 0 °C, 101,325 kPa | ρ = ρ<sub>n</sub> × (p / 101,325 kPa) × (273,15 K / T) |
+| Przepływ gazu w Nm³/h | 0 °C, 101,325 kPa | ṁ = Q<sub>Nm</sub> × ρ<sub>n</sub> |
 
 Liczby można wpisywać z kropką lub przecinkiem dziesiętnym (`1.5` / `1,5`); separator tysięcy jest odrzucany.
 

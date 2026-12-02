@@ -1,4 +1,4 @@
-# Ręczne przypadki testowe — Line Sizing v0.1.0
+# Ręczne przypadki testowe — Line Sizing v0.2.0
 
 Wartości oczekiwane pochodzą z niezależnej implementacji `tests/reference/generate_reference.py`
 (Colebrook-White — bisekcja, laminar — Hagen-Poiseuille). Dane są syntetyczne.
@@ -19,7 +19,7 @@ Tolerancja odczytu: ±1 na ostatniej wyświetlanej cyfrze.
 | M10 | Kryterium Δp ignoruje ΣK | jak M5 (80 i 100 mm), ΣK = 50, Δp_max = 20 kPa/100 m | 80 mm Fail, 100 mm Pass |
 | M11 | Brak kryteriów | jak M5, kryteria puste | kolumna Status „—”, komunikat o neutralnym porównaniu, brak wyniku pomocniczego |
 | M12 | Niepoprawne dane | Przepływ = `abc`, gęstość = `0`, lepkość = `-1`, L puste, ε = `-0.1`, ΣK = `-1`, ID = `0` | komunikaty przy każdym z pól, brak tabeli wyników |
-| M13 | Medium spoza zakresu | Typ medium `Gas` | komunikat „Ten przypadek nie jest obsługiwany w tej wersji”, przycisk Oblicz nieaktywny, brak wyników |
+| M13 | Medium spoza zakresu | Typ medium `Two-phase` lub `Zawiesina` | komunikat „Ten przypadek nie jest obsługiwany w tej wersji”, przycisk Oblicz nieaktywny, brak wyników |
 | M14 | Przecinek dziesiętny | gęstość `998,2` | akceptowane jak 998.2; `1,000.5` — błąd |
 | M15 | Zakres średnic | tryb Zakres: 50 / 100 / 25 mm | sprawdzane 50, 75, 100 mm; 1 / 1000 / 1 → błąd „więcej niż 50 średnic” |
 | M16 | Nieaktualne wyniki | po obliczeniu zmień dowolne pole | baner „Dane wejściowe zmieniły się…”, Export CSV i Print nieaktywne do ponownego obliczenia |
@@ -27,3 +27,13 @@ Tolerancja odczytu: ±1 na ostatniej wyświetlanej cyfrze.
 | M18 | Print / Save as PDF | po M9 kliknij Print / Save as PDF | podgląd zawiera: datę, wersje, zastrzeżenie, dane wejściowe z jednostkami, wyniki, uwagi, szczegóły wybranej średnicy, wzory, założenia, ograniczenia |
 | M19 | Sortowanie i szczegóły | kliknij nagłówki ID / v / Δp; kliknij wiersz | sortowanie rosnąco/malejąco; panel szczegółów pokazuje obliczenia krok po kroku |
 | M20 | Praca offline | odłącz sieć, otwórz `index.html` z dysku | aplikacja działa w pełni; w DevTools → Network brak żądań poza plikami lokalnymi |
+| M21 | Gaz izotermiczny z Nm³/h | Typ medium `Gas`, Q = 360 Nm³/h, ρn = 1.2 kg/Nm³, μ = 0.02 mPa·s, p_wlot = 500 kPa(a), T = 20 °C, L = 100 m, ID = 100 mm | wynik zawiera dodatnie ciśnienie wylotowe niższe niż wlotowe, prędkość wylotową większą niż wlotową, gęstość normalną i operacyjną oraz składnik kinetyczny spadku |
+| M22 | Gaz — gęstość normalna i temperatura | jak M21; następnie ρn = 12 kg/Nm³; następnie T = 80 °C | większa ρn zwiększa Re i prędkość przy tym samym Nm³/h; wyższa temperatura zmniejsza gęstość operacyjną i zwiększa prędkość wylotową |
+| M23 | Gaz — ciśnienie wlotowe | jak M21; następnie p_wlot = 200 i 1000 kPa(a) | większe ciśnienie zwiększa gęstość operacyjną i zmniejsza prędkość wlotową oraz Δp całkowity |
+| M24 | Gaz — równoważne przepływy | jak M21, potem Typ przepływu `Mass`, Q = 432 kg/h | wyniki identyczne jak dla 360 Nm³/h |
+| M25 | Gaz — lepkość dynamiczna i kinematyczna | jak M21; potem ν odpowiednia dla gęstości operacyjnej i lepkości 0.02 mPa·s | Re, f i wszystkie składniki spadku są identyczne |
+| M26 | Gaz — temperatura fizycznie niedozwolona | Typ medium `Gas`, T = -273.15 °C lub mniej | błąd pola temperatury, brak tabeli wyników |
+| M27 | Gaz — jednostki przepływu | dla gazu wybierz `Nm³/h` przy przepływie objętościowym; wybierz `kg/h` lub `t/h` przy przepływie masowym; sprawdź `m³/h` | Nm³/h i jednostki masowe są poprawnie przyjmowane, m³/h jest odrzucane dla gazu |
+| M28 | Gaz — kryterium bez straty miejscowe | jak M21, ΣK = 0 i 100, Δp_max = 100 kPa/100 m | oba przypadki są oceniane na podstawie Δp prostego/100 m; ΣK wpływa na Δp miejscowy i całkowity, ale nie jest dodawane do kryterium |
+| M29 | Gaz — bilans wyników | jak M21 | Δp całk. = Δp prosty + Δp miejscowy + Δp kinetyczny ≈ p_wlot - p_wylot; ρ i v wylotowe spełniają równania ciągłości |
+| M30 | Gaz — brak zbieżności | Q = 10 000 000 Nm³/h, p = 500 kPa(a), ID = 10 mm | komunikat pola calculation; brak błędnego błędu chropowatości lub średnicy |

@@ -61,6 +61,74 @@ def case(name, q_m3s, rho, mu_pas, d_m, l_m, eps_m, sum_k):
     return out
 
 
+def gas_case(name, normal_flow_m3s, normal_density, mu_pas, d_m, l_m,
+             eps_m, sum_k, inlet_pressure_pa, temperature_c):
+    a = math.pi * d_m ** 2 / 4
+    temperature_k = temperature_c + 273.15
+    rho_inlet = normal_density * (inlet_pressure_pa / 101325.0) * (273.15 / temperature_k)
+    rs = inlet_pressure_pa / (rho_inlet * temperature_k)
+    mass_flow = normal_flow_m3s * normal_density
+    g = mass_flow / a
+    v_inlet = g / rho_inlet
+    re = rho_inlet * v_inlet * d_m / mu_pas
+    rel_rough = eps_m / d_m
+    f_cw = colebrook_bisection(re, rel_rough)
+
+    lower = 0.0
+    upper = inlet_pressure_pa
+    constant = g * g * rs * temperature_k
+    friction_term = f_cw * l_m / d_m
+    for _ in range(200):
+        p2 = 0.5 * (lower + upper)
+        residual = inlet_pressure_pa ** 2 - p2 ** 2 - constant * (
+            friction_term + sum_k + 2 * math.log(inlet_pressure_pa / p2)
+        )
+        if residual > 0:
+            lower = p2
+        else:
+            upper = p2
+    p2 = 0.5 * (lower + upper)
+
+    pa_per_square_pa = 1 / (inlet_pressure_pa + p2)
+    dp_major = constant * friction_term * pa_per_square_pa
+    dp_minor = constant * sum_k * pa_per_square_pa
+    dp_kinetic = constant * 2 * math.log(inlet_pressure_pa / p2) * pa_per_square_pa
+    dp_total = dp_major + dp_minor + dp_kinetic
+    rho_outlet = p2 / (rs * temperature_k)
+
+    return dict(
+        name=name,
+        inputs=dict(
+            normalFlow=normal_flow_m3s,
+            normalDensity=normal_density,
+            mu=mu_pas,
+            D=d_m,
+            L=l_m,
+            eps=eps_m,
+            sumK=sum_k,
+            pInlet=inlet_pressure_pa,
+            temperatureC=temperature_c,
+        ),
+        A=a,
+        rhoInlet=rho_inlet,
+        massFlow=mass_flow,
+        vInlet=v_inlet,
+        Re=re,
+        relRough=rel_rough,
+        regime="laminar" if re < 2300 else ("transitional" if re < 4000 else "turbulent"),
+        f=f_cw,
+        dpMajor=dp_major,
+        dpMinor=dp_minor,
+        dpKinetic=dp_kinetic,
+        dpTotal=dp_total,
+        dpPer100m=dp_major / l_m * 100,
+        pInlet=inlet_pressure_pa,
+        pOutlet=p2,
+        rhoOutlet=rho_outlet,
+        vOutlet=g / rho_outlet,
+    )
+
+
 CASES = [
     # Synthetic, non-confidential example data.
     case("laminar_oil_DN50", 2 / 3600, 870.0, 0.100, 0.050, 100.0, 0.045e-3, 0.0),
@@ -70,6 +138,8 @@ CASES = [
     case("turbulent_water_D150", 0.01, 998.2, 1.002e-3, 0.150, 100.0, 0.045e-3, 0.0),
     case("turbulent_smooth_Re1e5", 1e5 * 1e-3 / 1000 * math.pi * 0.05 / 4, 1000.0, 1e-3, 0.050, 10.0, 0.0, 0.0),
     case("transitional_water_D50", 0.4 / 3600, 1000.0, 1e-3, 0.050, 50.0, 0.045e-3, 0.0),
+    gas_case("isothermal_gas_D100_K2", 360 / 3600, 1.2, 0.02e-3,
+             0.100, 100.0, 0.045e-3, 2.0, 500e3, 20.0),
 ]
 
 if __name__ == "__main__":

@@ -24,10 +24,22 @@
   function fillFlowUnits() {
     var table = $('flowType').value === 'mass' ? U.MASS_FLOW : U.VOLUMETRIC_FLOW;
     var sel = $('flowUnit'), prev = sel.value;
-    sel.innerHTML = Object.keys(table).map(function (k) {
+    var gas = $('mediumType').value === 'gas';
+    sel.innerHTML = Object.keys(table).filter(function (k) {
+      return $('flowType').value === 'mass' || (gas ? k === 'Nm3/h' : k !== 'Nm3/h');
+    }).map(function (k) {
       return '<option value="' + esc(k) + '">' + esc(table[k].label) + '</option>';
     }).join('');
     if (table[prev]) sel.value = prev;
+    updateGasFlowHint();
+  }
+
+  function updateGasFlowHint() {
+    if ($('mediumType').value !== 'gas') {
+      $('densityHint').textContent = '';
+      return;
+    }
+    $('densityHint').textContent = 'Wprowadź gęstość normalną gazu przy 0 °C i 101,325 kPa.';
   }
 
   function updateViscosityLabel() {
@@ -108,6 +120,11 @@
     var rows = $('diam-rows').children;
     var first = null;
     Object.keys(errors).forEach(function (k) {
+      if (k === 'calculation') {
+        $('calc-status').textContent = errors[k];
+        $('calc-status').className = 'bad';
+        return;
+      }
       var m = /^diameter_(\d+)$/.exec(k), errEl, inputEl;
       if (m) {
         var tr = rows[+m[1]];
@@ -129,8 +146,10 @@
     if (v.unsupported) { showUnsupported(); return; }
     if (!v.ok) {
       var first = showErrors(v.errors);
-      $('calc-status').textContent = 'Popraw zaznaczone pola — obliczenia nie zostały wykonane.';
-      $('calc-status').className = 'bad';
+      if (!v.errors.calculation) {
+        $('calc-status').textContent = 'Popraw zaznaczone pola — obliczenia nie zostały wykonane.';
+        $('calc-status').className = 'bad';
+      }
       hideResults();
       if (first) first.focus();
       return;
@@ -152,15 +171,32 @@
     hideResults();
     clearErrors();
     $('unsupported').hidden = false;
-    $('unsupported').textContent = LS.UNSUPPORTED_MESSAGE + '. Wersja MVP obsługuje wyłącznie jednofazowy przepływ cieczy (Liquid). Obliczenia nie są wykonywane.';
+    $('unsupported').textContent = LS.UNSUPPORTED_MESSAGE + '. Obsługiwane są ciecz jednofazowa (Liquid) oraz izotermiczny gaz doskonały (Gas). Obliczenia nie są wykonywane.';
     $('btn-calc').disabled = true;
     $('calc-status').textContent = '';
   }
 
   function onMediumTypeChange() {
-    if ($('mediumType').value !== 'liquid') { showUnsupported(); return; }
+    var type = $('mediumType').value;
+    fillFlowUnits();
+    if (type === 'two-phase' || type === 'other') { showUnsupported(); return; }
     $('unsupported').hidden = true;
     $('btn-calc').disabled = false;
+    if (type === 'gas') {
+      $('densityLabel').textContent = 'Gęstość normalna ρn';
+      $('densityUnit').textContent = 'kg/Nm³';
+      $('inletPressureLabel').textContent = 'Ciśnienie na wlocie *';
+      $('temperatureLabel').textContent = 'Temperatura na wlocie *';
+      $('gasOperatingHint').textContent = 'Dla gazu ciśnienie i temperatura na wlocie są obowiązkowe.';
+      updateGasFlowHint();
+    } else {
+      $('densityHint').textContent = '';
+      $('densityLabel').textContent = 'Gęstość ρ';
+      $('densityUnit').textContent = 'kg/m³';
+      $('inletPressureLabel').textContent = 'Ciśnienie na wlocie';
+      $('temperatureLabel').textContent = 'Temperatura';
+      $('gasOperatingHint').textContent = 'Dla cieczy pola są informacyjne.';
+    }
   }
 
   function hideResults() {
@@ -286,6 +322,14 @@
       ['Strata całkowita', 'Δp<sub>total</sub> = <strong>' + fmt(r.dpTotalKPa, 5) + ' kPa</strong>'],
       ['Status', statusBadge(r.status) + (r.status ? '' : ' (brak kryteriów)')]
     ];
+    if (inp.mediumType === 'gas') {
+      lines.push(
+        ['Ciśnienie na wylocie', '<strong>' + fmt(r.pOutletKPa, 5) + ' kPa(a)</strong>'],
+        ['Gęstość na wylocie', fmt(r.rhoOutlet, 5) + ' kg/m³'],
+        ['Prędkość na wylocie', fmt(r.vOutlet, 5) + ' m/s'],
+        ['Składnik kinetyczny spadku', fmt(r.dpKineticKPa, 5) + ' kPa']
+      );
+    }
     var html = '<table class="kv"><tbody>' + lines.map(function (l) {
       return '<tr><th>' + l[0] + '</th><td>' + l[1] + '</td></tr>';
     }).join('') + '</tbody></table>';
@@ -308,11 +352,14 @@
     var flowUnitLabel = (inp.flowType === 'mass' ? U.MASS_FLOW : U.VOLUMETRIC_FLOW)[inp.flowUnit].label;
     var rows = [
       ['Medium', inp.mediumName, ''],
-      ['Typ medium', 'Liquid', ''],
+      ['Typ medium', inp.mediumType === 'gas' ? 'Gas — izotermiczny gaz doskonały' : 'Liquid', ''],
       ['Typ przepływu', inp.flowType === 'mass' ? 'Mass' : 'Volumetric', ''],
       ['Przepływ', fmt(inp.flowValue, 8), flowUnitLabel],
-      ['Przepływ objętościowy (SI)', fmt(inp.si.Q, 6), 'm³/s'],
-      ['Gęstość ρ', fmt(inp.density, 8), 'kg/m³'],
+      [inp.normalDensity === null ? 'Przepływ objętościowy (SI)' : 'Przepływ normalny (SI)',
+        fmt(inp.normalDensity === null ? inp.si.Q : (inp.flowType === 'volumetric' ? inp.flowValue / 3600 : inp.si.Q), 6), 'm³/s'],
+      [inp.normalDensity === null ? 'Gęstość ρ' : 'Gęstość normalna ρn',
+        fmt(inp.normalDensity === null ? inp.density : inp.normalDensity, 8), inp.normalDensity === null ? 'kg/m³' : 'kg/Nm³'],
+      inp.normalDensity === null ? null : ['Gęstość operacyjna ρ', fmt(inp.si.rho, 8), 'kg/m³'],
       [inp.viscosityMode === 'dynamic' ? 'Lepkość dynamiczna μ' : 'Lepkość kinematyczna ν', fmt(inp.viscosityValue, 8), inp.viscosityMode === 'dynamic' ? 'mPa·s' : 'cSt'],
       ['Lepkość dynamiczna (SI)', fmt(inp.si.mu, 6), 'Pa·s'],
       ['Długość odcinka prostego L', fmt(inp.length, 8), 'm'],
@@ -322,10 +369,11 @@
       ['ΣK', fmt(inp.sumK, 8) + (inp.sumKDefaulted ? ' (pole puste → 0)' : ''), '–'],
       ['Kryterium v_max', inp.maxVelocity === null ? 'nie podano' : fmt(inp.maxVelocity, 8), 'm/s'],
       ['Kryterium Δp (odcinek prosty)', inp.maxDpPer100m === null ? 'nie podano' : fmt(inp.maxDpPer100m, 8), 'kPa/100 m'],
-      ['Ciśnienie na wlocie (informacyjnie)', inp.inletPressure === null ? '—' : fmt(inp.inletPressure, 8), 'kPa(a)'],
-      ['Temperatura (informacyjnie)', inp.temperature === null ? '—' : fmt(inp.temperature, 8), '°C'],
+      ['Ciśnienie na wlocie', inp.inletPressure === null ? '—' : fmt(inp.inletPressure, 8), 'kPa(a)'],
+      ['Temperatura na wlocie', inp.temperature === null ? '—' : fmt(inp.temperature, 8), '°C'],
       ['Średnice', inp.diameterMode === 'range' ? 'zakres' : 'lista Custom ID', '']
     ];
+    rows = rows.filter(function (row) { return row !== null; });
     if (inp.range) {
       rows.push(['Zakres ID — min', fmt(inp.range.minMm, 8), 'mm'],
         ['Zakres ID — max', fmt(inp.range.maxMm, 8), 'mm'],
@@ -434,6 +482,7 @@
     fillFlowUnits(); updateViscosityLabel(); fillRoughnessPresets(); addDiamRow();
 
     $('flowType').addEventListener('change', fillFlowUnits);
+    $('flowUnit').addEventListener('change', updateGasFlowHint);
     $('viscosityMode').addEventListener('change', updateViscosityLabel);
     $('roughnessPreset').addEventListener('change', onPresetChange);
     $('roughnessMm').addEventListener('input', function () {

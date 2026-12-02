@@ -1,12 +1,12 @@
 # Engineering Toolbox
 
 Lokalny, offline'owy zestaw narzędzi do wstępnych obliczeń inżynierskich.
-Pierwszy moduł: **Line Sizing — jednofazowy przepływ cieczy** (układ SI).
+Moduł: **Line Sizing — jednofazowy przepływ cieczy lub izotermiczny przepływ gazu doskonałego** (układ SI).
 
 > Wyniki mają charakter pomocniczy. Przed wykorzystaniem w projekcie zweryfikuj dane wejściowe,
 > właściwości medium, kryteria projektowe, standardy i wyniki zgodnie z procedurami organizacji.
 
-Wersja aplikacji: **0.1.0** · moduł Line Sizing: **0.1.0** (`src/core/version.js`).
+Wersja aplikacji: **0.2.0** · moduł Line Sizing: **0.2.0** (`src/core/version.js`).
 
 ## Uruchomienie offline
 
@@ -30,7 +30,8 @@ formularz nie jest zapamiętywany w przeglądarce (brak `localStorage`/cookies).
 - Opcjonalne kryteria v<sub>max</sub> i Δp<sub>max</sub> [kPa/100 m] → statusy `Pass` / `Fail` / `Review`
   oraz wynik pomocniczy „najmniejsza średnica wewnętrzna spełniająca wszystkie kryteria”.
   Bez kryteriów — neutralne porównanie.
-- Gaz, dwufaza, zawiesiny: komunikat „Ten przypadek nie jest obsługiwany w tej wersji”, bez obliczeń.
+- Dwufaza i zawiesiny: komunikat „Ten przypadek nie jest obsługiwany w tej wersji”, bez obliczeń.
+- Gaz: izotermiczny przepływ gazu doskonałego (Z = 1), obowiązkowe ciśnienie i temperatura na wlocie oraz gęstość normalna w kg/Nm³. `Nm³/h` jest przeliczane jako przepływ w stanie normalnym (0 °C, 101,325 kPa).
 - Walidacja przy polach, sortowanie tabeli, szczegóły obliczeń wybranej średnicy.
 - `Export CSV` (UTF-8 z BOM; `;` + przecinek dziesiętny albo `,` + kropka) i `Print / Save as PDF`
   (raport z datą, danymi wejściowymi, metodą, wzorami, wynikami, ostrzeżeniami i ograniczeniami).

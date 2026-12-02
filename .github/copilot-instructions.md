@@ -2,7 +2,7 @@
 
 ## Repository purpose
 
-This is a dependency-free, offline browser application for preliminary engineering calculations. The current MVP is Line Sizing for steady, incompressible, Newtonian, single-phase liquids. It opens directly from `index.html` through `file://` and makes no network requests or persistent browser storage.
+This is a dependency-free, offline browser application for preliminary engineering calculations. The MVP is Line Sizing for steady, incompressible, Newtonian, single-phase liquids and preliminary isothermal ideal-gas pipe flow. It opens directly from `index.html` through `file://` and makes no network requests or persistent browser storage.
 
 ## Build and test commands
 
@@ -37,7 +37,7 @@ Scripts must keep the load order in `index.html`: version, units, validation, fl
 - Internal calculations use SI units. Display conversion happens at the UI/report boundary.
 - Internal diameter is the only diameter basis. Do not treat DN/NPS, outside diameter, wall thickness, or schedule as implemented pipe sizing.
 - `ET.pipes.PIPE_LIBRARY` is intentionally empty. Future library entries require `source`, `standard`, `size`, `schedule`, `odMm`, and `wallMm`; internal diameter is `OD - 2 * wall`.
-- The only supported medium is one-phase liquid. Unsupported media must follow the existing validation/unsupported-result path rather than attempting a calculation.
+- Supported media are one-phase liquid and isothermal ideal gas (`Z = 1`). Gas inputs use normal density in `kg/Nm³` at 0 °C and 101.325 kPa; convert it to inlet-condition density using inlet pressure and temperature. Gas calculations require inlet pressure, temperature, normal density, and viscosity; unsupported media must follow the existing validation/unsupported-result path.
 - Darcy friction factors are used throughout; do not replace or label them as Fanning factors.
 - For `2300 <= Re < 4000`, calculate both laminar and turbulent friction factors and conservatively use the larger value. Mark the result for review.
 - Pressure-drop criteria use major loss on the straight pipe in kPa/100 m only; `Sigma K` is excluded from that criterion.

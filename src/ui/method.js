@@ -32,6 +32,7 @@
       '<li><strong>Transitional</strong>: 2300 ≤ Re &lt; 4000 — reżim nieokreślony. Obliczane są f = 64/Re oraz f wg wybranej korelacji turbulentnej; ' +
       'przyjmowana jest <strong>większa</strong> wartość (konserwatywnie dla spadku ciśnienia). Wynik jest oznaczany ostrzeżeniem, a przy podanych kryteriach statusem <strong>Review</strong>.</li>' +
       '<li><strong>Turbulent</strong>: Re ≥ 4000 — Colebrook-White lub Haaland (wybór użytkownika). Ostrzeżenie, gdy Re &gt; 10⁸ lub ε/D &gt; 0,05 (poza zakresem wykresu Moody\'ego).</li>' +
+      '<li><strong>Gaz — gaz doskonały, izotermiczny</strong>: dla przepływu masowego podanego przez użytkownika obliczane jest ciśnienie wylotowe z równania P<sub>1</sub><sup>2</sup> − P<sub>2</sub><sup>2</sup> = G<sup>2</sup>R<sub>s</sub>T(fL/D + ΣK + 2 ln(P<sub>1</sub>/P<sub>2</sub>)). Przyjęto Z = 1 i stałą temperaturę. Wynik nie obejmuje przepływu dźwiękowego, przepływu niskiego ciśnienia lub warunków poza zakresem gazu doskonałego.</li>' +
       '</ul>' +
 
       '<h4>Statusy</h4>' +
@@ -51,12 +52,13 @@
       '<li>Wartości chropowatości z listy to typowe wartości dla nowych rur wg Moody (1944); rzeczywista chropowatość zależy od stanu rury i musi być potwierdzona.</li>' +
       '<li>Straty miejscowe uwzględniane są wyłącznie przez jawnie podane ΣK (puste pole = 0). Kompletność ΣK jest odpowiedzialnością użytkownika.</li>' +
       '<li>Różnica wysokości (ciśnienie hydrostatyczne) i zmiany prędkości między wlotem a wylotem nie są uwzględniane.</li>' +
-      '<li>Ciśnienie na wlocie i temperatura są wyłącznie informacyjne.</li>' +
+      '<li>Dla cieczy ciśnienie na wlocie i temperatura są wyłącznie informacyjne. Dla gazu ciśnienie i temperatura na wlocie są obowiązkowe dla obliczeń izotermicznych.</li>' +
       '</ul>' +
 
       '<h4>Ograniczenia (poza zakresem wersji MVP)</h4>' +
       '<ul>' +
-      '<li>Gazy i przepływy ściśliwe, przepływy dwufazowe, zawiesiny, ciecze nienewtonowskie.</li>' +
+      '<li>Dwufazowe przepływy, zawiesiny i ciecze nienewtonowskie.</li>' +
+      '<li>Gaz jako przepływ nieizotermiczny lub rzeczywisty (Z ≠ 1), przepływ dźwiękowy, zmiany wysokości i rozprężanie krytyczne.</li>' +
       '<li>Kawitacja, flashing, uderzenie hydrauliczne, erozja — nie są sprawdzane.</li>' +
       '<li>Brak bibliotek DN/NPS/schedule; brak doboru grubości ścianki, wytrzymałości, materiałów, armatury i pomp.</li>' +
       '<li>Brak przeliczania właściwości płynu z temperatury lub ciśnienia.</li>' +

@@ -8,7 +8,7 @@
   var U = ET.units;
 
   ET.fluid = {
-    SUPPORTED_MEDIUM_TYPES: ['liquid'],
+    SUPPORTED_MEDIUM_TYPES: ['liquid', 'gas'],
 
     isSupportedMediumType: function (type) {
       return this.SUPPORTED_MEDIUM_TYPES.indexOf(type) !== -1;
