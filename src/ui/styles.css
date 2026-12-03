@@ -120,6 +120,7 @@ td .exceed { background: var(--bad-bg); padding: 0 .2rem; }
 .badge.fail { background: var(--bad-bg); color: var(--bad); }
 .badge.review { background: var(--warn-bg); color: var(--warn); }
 .badge.neutral { color: var(--muted); }
+.badge.not-calculated { background: var(--warn-bg); color: var(--warn); }
 .notes ul, .warn-list { margin: .3rem 0; padding-left: 1.2rem; }
 .warn-list li { color: var(--warn); }
 

@@ -57,6 +57,7 @@ Reżim jest nieokreślony. Narzędzie:
 - ΣK = 0 (lub puste) — straty miejscowe nie są uwzględnione.
 - ΣK > 0 — kompletność ΣK jest odpowiedzialnością użytkownika.
 - Powtórzona średnica na liście.
+- Dla gazu błąd rozwiązania ciśnienia wylotowego oznacza status `Not calculated` tylko dla danej średnicy; pozostałe średnice są nadal obliczane. Przyczyna jest pokazywana w tabeli, szczegółach i raporcie. Taki wiersz nie może otrzymać statusu `Pass`.
 
 ## Statusy
 
@@ -66,6 +67,7 @@ Reżim jest nieokreślony. Narzędzie:
 | Narusza ≥ 1 kryterium | `Fail` |
 | Spełnia kryteria, ma ostrzeżenie | `Review` |
 | Spełnia kryteria, bez ostrzeżeń | `Pass` |
+| Nie udało się rozwiązać ciśnienia gazu dla tej średnicy | `Not calculated` |
 
 Wynik pomocniczy: najmniejsze ID ze statusem `Pass`, wyświetlane razem z kryteriami.
 

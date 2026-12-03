@@ -223,11 +223,12 @@
 
   function statusBadge(s) {
     if (!s) return '<span class="badge neutral">—</span>';
-    return '<span class="badge ' + s.toLowerCase() + '">' + s + '</span>';
+    if (s === 'Not calculated') return '<span class="badge not-calculated">Nieobliczalna</span>';
+    return '<span class="badge ' + s.toLowerCase() + '">' + esc(s) + '</span>';
   }
 
   function regimeCell(r) {
-    var t = R.REGIME_LABEL[r.regime];
+    var t = R.REGIME_LABEL[r.regime] || '—';
     return r.regime === 'transitional' ? '<span class="warn-text" title="Zakres przejściowy — wynik niepewny">⚠ ' + t + '</span>' : t;
   }
 
@@ -252,7 +253,8 @@
         '<td class="num">' + fmt(r.dpMajorKPa, 4) + '</td>' +
         '<td class="num">' + fmt(r.dpMinorKPa, 4) + '</td>' +
         '<td class="num">' + fmt(r.dpTotalKPa, 4) + '</td>' +
-        '<td>' + statusBadge(r.status) + '</td></tr>';
+        '<td>' + statusBadge(r.status) + '</td>' +
+        '<td>' + esc(r.calculationError || '') + '</td></tr>';
     }).join('');
 
     Array.prototype.forEach.call(document.querySelectorAll('button.sort'), function (b) {
@@ -276,7 +278,8 @@
   function helperHTML() {
     var res = state.result;
     if (!res.criteriaActive) {
-      return '<p>Nie podano kryteriów doboru — tabela przedstawia neutralne porównanie wyników (bez statusów i wskazań).</p>';
+      return '<p>Nie podano kryteriów doboru — tabela przedstawia neutralne porównanie wyników (bez statusów i wskazań).</p>' +
+        uncalculatedSummary(res);
     }
     var s = '<p>Kryteria: <strong>' + esc(criteriaText()) + '</strong>.</p>';
     if (res.smallestPass) {
@@ -287,7 +290,16 @@
     }
     var review = res.rows.filter(function (r) { return r.status === 'Review'; });
     if (review.length) s += '<p class="warn-text">Średnice ze statusem Review (' + review.map(function (r) { return esc(r.label); }).join(', ') + ') wymagają oceny inżyniera.</p>';
-    return s;
+    return s + uncalculatedSummary(res);
+  }
+
+  function uncalculatedSummary(res) {
+    var rows = res.rows.filter(function (r) { return r.calculationError; });
+    if (!rows.length) return '';
+    return '<p class="warn-text">Nie obliczono: ' + rows.map(function (r) {
+      var label = r.label === 'ID ' + r.idMm + ' mm' ? r.label : r.label + ' (ID ' + fmt(r.idMm, 5) + ' mm)';
+      return esc(label);
+    }).join(', ') + '. Szczegóły są w kolumnie „Uwagi obliczeniowe”.</p>';
   }
 
   function notesHTML() {
@@ -299,6 +311,15 @@
   }
 
   function detailsHTML(r, inp) {
+    if (r.calculationError) {
+      var diagnostics = [];
+      if (r.v !== null) diagnostics.push(['Prędkość na wlocie', fmt(r.v, 5) + ' m/s']);
+      if (r.Re !== null) diagnostics.push(['Liczba Reynoldsa', fmt(r.Re, 6)]);
+      return '<p class="warn-text">' + esc(r.calculationError) + '</p>' +
+        (diagnostics.length ? '<table class="kv"><tbody>' + diagnostics.map(function (line) {
+          return '<tr><th>' + line[0] + '</th><td>' + line[1] + '</td></tr>';
+        }).join('') + '</tbody></table>' : '');
+    }
     var si = inp.si;
     var fLine;
     if (r.fBasis === 'laminar') fLine = 'f = 64 / Re = 64 / ' + fmt(r.Re, 6) + ' = <strong>' + fmt(r.f, 5) + '</strong>';
@@ -343,7 +364,9 @@
     var r = state.result.rows[state.selected];
     if (!r) { $('details-panel').hidden = true; return; }
     $('details-panel').hidden = false;
-    $('det-title').textContent = r.label + ' (ID ' + fmt(r.idMm, 5) + ' mm)';
+    $('det-title').textContent = r.label === 'ID ' + r.idMm + ' mm'
+      ? r.label
+      : r.label + ' (ID ' + fmt(r.idMm, 5) + ' mm)';
     $('details').innerHTML = detailsHTML(r, state.input);
   }
 
@@ -389,12 +412,13 @@
     }
     var inp = state.input, res = state.result;
     var head = '<tr><th>Oznaczenie</th><th>ID [mm]</th><th>v [m/s]</th><th>Re</th><th>Reżim</th><th>ε/D</th><th>Darcy f</th>' +
-      '<th>Δp prosty [kPa/100 m]</th><th>Δp prosty [kPa]</th><th>Δp miejsc. [kPa]</th><th>Δp całk. [kPa]</th><th>Status</th></tr>';
+      '<th>Δp prosty [kPa/100 m]</th><th>Δp prosty [kPa]</th><th>Δp miejsc. [kPa]</th><th>Δp całk. [kPa]</th><th>Status</th><th>Uwagi obliczeniowe</th></tr>';
     var body = sortedRows().map(function (r) {
       return '<tr><td>' + esc(r.label) + '</td><td>' + fmt(r.idMm, 5) + '</td><td' + (r.velocityOk === false ? ' class="exceed"' : '') + '>' + fmt(r.v, 3) +
-        '</td><td>' + fmt(r.Re, 4) + '</td><td>' + R.REGIME_LABEL[r.regime] + '</td><td>' + fmt(r.relRough, 3) + '</td><td>' + fmt(r.f, 4) +
+        '</td><td>' + fmt(r.Re, 4) + '</td><td>' + (R.REGIME_LABEL[r.regime] || '—') + '</td><td>' + fmt(r.relRough, 3) + '</td><td>' + fmt(r.f, 4) +
         '</td><td' + (r.dpOk === false ? ' class="exceed"' : '') + '>' + fmt(r.dpPer100mKPa, 4) + '</td><td>' + fmt(r.dpMajorKPa, 4) +
-        '</td><td>' + fmt(r.dpMinorKPa, 4) + '</td><td>' + fmt(r.dpTotalKPa, 4) + '</td><td>' + (r.status || '—') + '</td></tr>';
+        '</td><td>' + fmt(r.dpMinorKPa, 4) + '</td><td>' + fmt(r.dpTotalKPa, 4) + '</td><td>' + statusText(r.status) +
+        '</td><td>' + esc(r.calculationError || '') + '</td></tr>';
     }).join('');
     var sel = res.rows[state.selected];
 
@@ -411,6 +435,10 @@
       notesHTML() +
       (sel ? '<h2>Szczegóły — ' + esc(sel.label) + '</h2>' + detailsHTML(sel, inp) : '') +
       '<h2>Metoda, założenia i ograniczenia</h2>' + ET.ui.methodHTML();
+  }
+
+  function statusText(s) {
+    return s === 'Not calculated' ? 'Nieobliczalna' : (s || '—');
   }
 
   // ---------- CSV ----------

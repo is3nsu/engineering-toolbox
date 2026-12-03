@@ -145,6 +145,14 @@
     return sumK * dynamicPressure(rho, v);
   }
 
+  function gasPressureFailure(code, message, details) {
+    var error = new RangeError(message);
+    error.gasPressureFailure = true;
+    error.code = code;
+    error.details = details;
+    return error;
+  }
+
   /**
    * Full calculation for one internal diameter.
    * input: { Q [m³/s], rho [kg/m³], mu [Pa·s], L [m], eps [m], sumK [-], D [m], method }
@@ -205,6 +213,19 @@
     var frictionTerm = fr.f * input.L / D;
     var minorTerm = input.sumK;
     var residual = 0;
+    var failureDetails = {
+      A: A,
+      v: vInlet,
+      Re: Re,
+      regime: fr.regime,
+      relRough: relRough,
+      f: fr.f,
+      fBasis: fr.basis,
+      fLaminar: fr.fLaminar,
+      fTurbulent: fr.fTurbulent,
+      dynamicPressure: dynamicPressure(input.rhoInlet, vInlet),
+      warnings: fr.warnings.slice()
+    };
 
     for (var i = 0; i < 120; i++) {
       p2 = (lower + upper) / 2;
@@ -218,7 +239,7 @@
     residual = p1 * p1 - p2 * p2 -
       constant * (frictionTerm + minorTerm + 2 * Math.log(p1 / p2));
     if (!(p2 > 0 && p2 < p1) || !isFinite(residual)) {
-      throw new RangeError('gas pressure solution did not converge');
+      throw gasPressureFailure('GAS_PRESSURE_NO_SOLUTION', 'gas pressure solution did not converge', failureDetails);
     }
 
     var pressureDrop = p1 - p2;
@@ -229,7 +250,7 @@
     var dpTotal = dpMajor + dpMinor + dpKinetic;
 
     if (Math.abs(dpTotal - pressureDrop) / pressureDrop > 1e-6) {
-      throw new RangeError('gas pressure solution is inconsistent');
+      throw gasPressureFailure('GAS_PRESSURE_INCONSISTENT', 'gas pressure solution is inconsistent', failureDetails);
     }
 
     return {
