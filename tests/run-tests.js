@@ -435,12 +435,12 @@ test('gas balance is internally consistent', function () {
   close(r.vOutlet, r.v * r.pInletKPa / r.pOutletKPa, 1e-9);
 });
 
-test('gas calculation failure is handled as a calculation error', function () {
+test('gas pressure-solver failure is isolated to its diameter', function () {
   var out = LS.run(rawInput({
     mediumName: 'Air',
     mediumType: 'gas',
     flowType: 'volumetric',
-    flowValue: '10000000',
+    flowValue: '100000',
     flowUnit: 'Nm3/h',
     density: '1.2',
     viscosityMode: 'dynamic',
@@ -450,12 +450,16 @@ test('gas calculation failure is handled as a calculation error', function () {
     length: '100',
     roughnessMm: '0.045',
     sumK: '2',
-    diameters: [{ idMm: '10' }]
+    diameters: [{ label: 'Too small', idMm: '10' }, { label: 'Larger', idMm: '500' }]
   }));
-  assert(!out.validation.ok && out.result === null);
-  assert(out.validation.errors.calculation);
-  assert(!out.validation.errors.roughnessMm);
-  assert(!out.validation.errors.diameters);
+  assert(out.validation.ok, JSON.stringify(out.validation.errors));
+  assert(out.result.rows.length === 2);
+  assert(out.result.rows[0].status === 'Not calculated');
+  assert(out.result.rows[0].calculationError);
+  assert(out.result.rows[0].v > out.result.rows[1].v);
+  assert(out.result.rows[0].dpTotalKPa === null);
+  assert(out.result.rows[1].pOutletKPa > 0);
+  assert(out.result.notes.some(function (note) { return note.indexOf('Too small') !== -1; }));
 });
 
 function runGasRow(over) {
@@ -474,18 +478,21 @@ function runGasRow(over) {
   return out.result.rows[0];
 }
 
-test('gas calculation failure is not reported as an absolute-roughness input error', function () {
+test('gas pressure-solver failure keeps validation successful and exposes its reason', function () {
   var out = LS.run(rawInput({
     mediumType: 'gas',
-    flowValue: '1000000',
+    flowValue: '10000000',
     flowUnit: 'Nm3/h',
     density: '1.2',
     inletPressure: '500',
     temperature: '20',
     diameters: [{ idMm: '100' }]
   }));
-  assert(!out.validation.ok && out.result === null);
-  assert(out.validation.errors.calculation);
+  assert(out.validation.ok, JSON.stringify(out.validation.errors));
+  assert(out.result && out.result.rows[0].status === 'Not calculated');
+  assert(out.result.rows[0].calculationError);
+  assert(out.result.rows[0].v > 0);
+  assert(out.result.rows[0].dpTotalKPa === null);
   assert(!out.validation.errors.roughnessMm);
 });
 

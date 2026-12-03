@@ -1,8 +1,8 @@
 {
   "name": "engineering-toolbox",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
-  "description": "Offline engineering calculation toolbox — Line Sizing (liquid, SI) MVP",
+  "description": "Offline engineering calculation toolbox — Line Sizing (liquid and isothermal ideal gas, SI)",
   "scripts": {
     "test": "node tests/run-tests.js",
     "reference": "python3 tests/reference/generate_reference.py > tests/reference/reference_cases.json"

@@ -41,6 +41,7 @@
       '<li><strong>Pass</strong> — spełnia wszystkie wprowadzone kryteria i nie ma ostrzeżeń.</li>' +
       '<li><strong>Fail</strong> — nie spełnia co najmniej jednego kryterium (ma pierwszeństwo przed Review).</li>' +
       '<li><strong>Review</strong> — spełnia kryteria, ale wynik ma ostrzeżenie (np. zakres przejściowy) wymagające oceny.</li>' +
+      '<li><strong>Nieobliczalna</strong> — solver gazowy nie uzyskał wiarygodnego ciśnienia wylotowego dla tej średnicy. Pozostałe średnice są nadal liczone; przyczyna jest pokazana w tabeli, szczegółach i raporcie.</li>' +
       '<li>Wynik pomocniczy: „najmniejsza średnica wewnętrzna spełniająca wszystkie kryteria” = najmniejsze ID ze statusem Pass. Nie jest to rekomendacja projektowa.</li>' +
       '</ul>' +
 

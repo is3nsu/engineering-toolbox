@@ -22,6 +22,11 @@
     haaland: 'Haaland (1983), jawne przybliżenie'
   };
 
+  var GAS_CALCULATION_ERRORS = {
+    GAS_PRESSURE_NO_SOLUTION: 'Nie znaleziono wiarygodnego ciśnienia wylotowego dla tej średnicy. Wyników spadku ciśnienia nie obliczono.',
+    GAS_PRESSURE_INCONSISTENT: 'Kontrola bilansu ciśnień nie powiodła się dla tej średnicy. Wyników spadku ciśnienia nie obliczono.'
+  };
+
   /** Validate raw (string) input. Returns { ok, unsupported, errors, input }. */
   function validate(raw) {
     var errors = {};
@@ -178,11 +183,45 @@
     var rows = input.diameters.map(function (d, i) {
       var r;
       if (input.mediumType === 'gas') {
-        r = H.calculateGasSegment({
-          massFlow: input.si.massFlow, rhoInlet: input.si.rho, mu: input.si.mu, L: input.si.L,
-          eps: input.si.eps, sumK: input.si.sumK, D: U.mmToM(d.idMm), method: input.frictionMethod,
-          pInlet: input.si.pInlet, temperatureK: input.si.temperatureK, rs: input.si.rs
-        });
+        try {
+          r = H.calculateGasSegment({
+            massFlow: input.si.massFlow, rhoInlet: input.si.rho, mu: input.si.mu, L: input.si.L,
+            eps: input.si.eps, sumK: input.si.sumK, D: U.mmToM(d.idMm), method: input.frictionMethod,
+            pInlet: input.si.pInlet, temperatureK: input.si.temperatureK, rs: input.si.rs
+          });
+        } catch (e) {
+          if (!e.gasPressureFailure || !GAS_CALCULATION_ERRORS[e.code]) throw e;
+          var details = e.details || {};
+          return {
+            index: i,
+            label: d.label,
+            idMm: d.idMm,
+            A: details.A === undefined ? null : details.A,
+            v: details.v === undefined ? null : details.v,
+            Re: details.Re === undefined ? null : details.Re,
+            regime: details.regime || null,
+            relRough: details.relRough === undefined ? null : details.relRough,
+            f: details.f === undefined ? null : details.f,
+            fBasis: details.fBasis || null,
+            fLaminar: details.fLaminar === undefined ? null : details.fLaminar,
+            fTurbulent: details.fTurbulent === undefined ? null : details.fTurbulent,
+            dynamicPressureKPa: details.dynamicPressure === undefined ? null : U.paToKPa(details.dynamicPressure),
+            dpPer100mKPa: null,
+            dpMajorKPa: null,
+            dpMinorKPa: null,
+            dpTotalKPa: null,
+            dpKineticKPa: null,
+            pInletKPa: input.inletPressure,
+            pOutletKPa: null,
+            rhoOutlet: null,
+            vOutlet: null,
+            warnings: details.warnings ? details.warnings.slice() : [],
+            velocityOk: crit.maxVelocity === null || details.v === undefined ? null : details.v <= crit.maxVelocity,
+            dpOk: null,
+            status: 'Not calculated',
+            calculationError: GAS_CALCULATION_ERRORS[e.code]
+          };
+        }
       } else {
         r = H.calculateSegment({
           Q: input.si.Q, rho: input.si.rho, mu: input.si.mu, L: input.si.L,
@@ -215,7 +254,8 @@
         warnings: r.warnings.slice(),
         velocityOk: null,
         dpOk: null,
-        status: null
+        status: null,
+        calculationError: null
       };
       if (crit.maxVelocity !== null) row.velocityOk = row.v <= crit.maxVelocity;
       if (crit.maxDpPer100m !== null) row.dpOk = row.dpPer100mKPa <= crit.maxDpPer100m;
@@ -236,6 +276,12 @@
     }
 
     var notes = [];
+    rows.forEach(function (r) {
+      if (r.calculationError) {
+        var diameterLabel = r.label === 'ID ' + r.idMm + ' mm' ? r.label : r.label + ' (ID ' + r.idMm + ' mm)';
+        notes.push(diameterLabel + ': ' + r.calculationError);
+      }
+    });
     if (input.sumKDefaulted || input.si.sumK === 0) {
       notes.push('ΣK = 0 — straty miejscowe NIE są uwzględnione.' +
         (input.sumKDefaulted ? ' (Pole puste — przyjęto 0.)' : ''));
@@ -276,6 +322,7 @@
     UNSUPPORTED_MESSAGE: UNSUPPORTED_MESSAGE,
     WARNING_TEXT: WARNING_TEXT,
     FRICTION_METHODS: FRICTION_METHODS,
+    GAS_CALCULATION_ERRORS: GAS_CALCULATION_ERRORS,
     validate: validate,
     evaluate: evaluate,
     run: run

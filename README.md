@@ -6,7 +6,13 @@ Moduł: **Line Sizing — jednofazowy przepływ cieczy lub izotermiczny przepły
 > Wyniki mają charakter pomocniczy. Przed wykorzystaniem w projekcie zweryfikuj dane wejściowe,
 > właściwości medium, kryteria projektowe, standardy i wyniki zgodnie z procedurami organizacji.
 
-Wersja aplikacji: **0.2.0** · moduł Line Sizing: **0.2.0** (`src/core/version.js`).
+Wersja aplikacji: **0.2.1** · moduł Line Sizing: **0.2.1** (`src/core/version.js`).
+
+## Historia wersji
+
+- **0.2.1** — błędy rozwiązania ciśnienia gazu są przypisywane do konkretnej średnicy; pozostałe średnice nadal są obliczane, a przyczyna jest widoczna w wynikach i raporcie.
+- **0.2.0** — dodano wstępne obliczenia jednofazowego gazu doskonałego w przepływie izotermicznym, z przepływem normalnym `Nm³/h` i ciśnieniem wylotowym.
+- **0.1.0** — pierwsza wersja MVP do doboru średnic dla jednofazowego przepływu cieczy, z kryteriami projektowymi, eksportem CSV i raportem do druku.
 
 ## Uruchomienie offline
 

@@ -59,6 +59,7 @@
     ['rhoOutlet', 'Outlet density [kg/m3]'],
     ['vOutlet', 'Outlet velocity [m/s]'],
     ['status', 'Status'],
+    ['calculationError', 'Calculation note'],
     ['warnings', 'Warnings']
   ];
 
